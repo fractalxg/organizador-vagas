@@ -5,13 +5,13 @@ import org.springframework.context.annotation.*;
 import org.springframework.core.annotation.Order;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.*;
 
-@Profile("google")
+@Profile({"google","desktop"})
 @RestController
 class Painel {
     private final JdbcClient db;
@@ -22,6 +22,7 @@ class Painel {
 
     @Bean
     @Order(1)
+    @Profile("!desktop")
     SecurityFilterChain navegador(HttpSecurity http) throws Exception {
         return http.securityMatcher("/", "/index.html", "/painel/**", "/oauth2/**", "/login/**", "/logout")
             .authorizeHttpRequests(a -> a.requestMatchers("/painel/**").authenticated()
@@ -37,13 +38,13 @@ class Painel {
     record Dados(String email, boolean vinculada, List<Item> vagas, String csrf) {}
 
     @GetMapping("/painel/dados")
-    Dados dados(@AuthenticationPrincipal OidcUser conta, CsrfToken csrf) {
+    Dados dados(Authentication conta, CsrfToken csrf) {
         var titular = db.sql("select titular from conta_google where google_sub=?")
-            .param(conta.getSubject()).query(String.class).optional();
+            .param(conta.getName()).query(String.class).optional();
         var vagas = titular.map(id -> db.sql("""
             select id,versao,empresa,cargo,status,disponibilidade,inscrito,(dados_origem is null and id_vaga is not null) as local from candidatura
             where titular=? order by empresa,cargo,id
             """).param(id).query(Item.class).list()).orElseGet(List::of);
-        return new Dados(conta.getEmail(), titular.isPresent(), vagas, csrf.getToken());
+        return new Dados(conta.getPrincipal() instanceof OidcUser oidc ? oidc.getEmail() : "Base local", titular.isPresent(), vagas, csrf.getToken());
     }
 }

@@ -7,14 +7,13 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import org.springframework.security.core.Authentication;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import static org.springframework.http.HttpStatus.*;
 
-@Profile("google")
+@Profile({"google","desktop"})
 @RestController
 @RequestMapping("/painel/vagas")
 class VagasWeb {
@@ -30,9 +29,9 @@ class VagasWeb {
     record Evento(String data,String codigo,String descricao,String situacao) {}
     record Confirmacao(@NotNull @PositiveOrZero Long versao) {}
 
-    private String titular(OidcUser conta) {
+    private String titular(Authentication conta) {
         return db.sql("select titular from conta_google where google_sub=? for update")
-            .param(conta.getSubject()).query(String.class).optional()
+            .param(conta.getName()).query(String.class).optional()
             .orElseThrow(() -> new ResponseStatusException(FORBIDDEN));
     }
 
@@ -43,7 +42,7 @@ class VagasWeb {
     @PostMapping
     @ResponseStatus(CREATED)
     @Transactional
-    public UUID cadastrar(@AuthenticationPrincipal OidcUser conta, @Valid @RequestBody Nova vaga) {
+    public UUID cadastrar(Authentication conta, @Valid @RequestBody Nova vaga) {
         String dono = titular(conta);
         var existentes = db.sql("select empresa,cargo from candidatura where titular=?")
             .param(dono).query(Nova.class).list();
@@ -61,7 +60,7 @@ class VagasWeb {
     @PostMapping("/{id}/confirmacao")
     @ResponseStatus(NO_CONTENT)
     @Transactional(rollbackFor=Exception.class)
-    public void confirmar(@AuthenticationPrincipal OidcUser conta, @PathVariable UUID id,
+    public void confirmar(Authentication conta, @PathVariable UUID id,
                           @Valid @RequestBody Confirmacao pedido) throws Exception {
         String dono = titular(conta);
         int atualizadas = db.sql("""
@@ -80,13 +79,13 @@ class VagasWeb {
     }
 
     @GetMapping("/{id}/historico")
-    public List<Evento> historico(@AuthenticationPrincipal OidcUser conta, @PathVariable UUID id) {
+    public List<Evento> historico(Authentication conta, @PathVariable UUID id) {
         return db.sql("""
             select e.dados_origem from evento e
             join candidatura c on c.titular=e.titular and c.id_vaga=e.id_vaga
             join conta_google g on g.titular=c.titular
             where g.google_sub=? and c.id=? order by e.ordem,e.id_evento
-            """).params(conta.getSubject(),id).query((rs,i) -> {
+            """).params(conta.getName(),id).query((rs,i) -> {
                 try {
                     var r=json.readTree(rs.getString(1));
                     return new Evento(r.path(1).asText(),r.path(2).asText(),r.path(3).asText(),r.path(9).asText());

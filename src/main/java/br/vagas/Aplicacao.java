@@ -14,6 +14,7 @@ public class Aplicacao {
     }
 
     @Bean
+    @org.springframework.context.annotation.Profile("!desktop")
     SecurityFilterChain api(HttpSecurity http) throws Exception {
         return http.csrf(c -> c.disable())
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
