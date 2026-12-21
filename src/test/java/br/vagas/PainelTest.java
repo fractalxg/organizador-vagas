@@ -62,4 +62,30 @@ class PainelTest {
         api.perform(get(vaga+"/historico").with(oidcLogin().idToken(t -> t.subject("outra"))))
             .andExpect(jsonPath("$").isEmpty());
     }
+    @Test void acompanhaImportada() throws Exception {
+        db.update("insert into conta_google values('g3','web4')");
+        UUID id=UUID.randomUUID();
+        db.update("""
+            insert into candidatura(id,titular,id_vaga,empresa,cargo,status,inscrito,disponibilidade,dados_origem)
+            values(?,'web4','V99','Exemplo','Backend','C01',true,'V01','[]')
+            """,id);
+        var user=oidcLogin().idToken(t -> t.subject("g3"));
+        String url="/painel/vagas/"+id;
+        String corpo="""
+            {"versao":0,"codigo":"E07","descricao":"Encerramento","evidencia":""}
+            """;
+        api.perform(post(url+"/eventos").with(user).with(csrf()).contentType("application/json").content(corpo))
+            .andExpect(status().isNoContent());
+        org.junit.jupiter.api.Assertions.assertEquals("C01",db.queryForObject(
+            "select status from candidatura where id=? and disponibilidade='V02'",String.class,id));
+        api.perform(post(url+"/eventos").with(user).with(csrf()).contentType("application/json").content(corpo))
+            .andExpect(status().isConflict());
+        String fim=corpo.replace(":0",":1").replace("E07","E06");
+        api.perform(post(url+"/eventos").with(user).with(csrf()).contentType("application/json").content(fim))
+            .andExpect(status().isBadRequest());
+        api.perform(post(url+"/eventos").with(user).with(csrf()).contentType("application/json")
+            .content(fim.replace("\"\"","\"Email recebido\""))).andExpect(status().isNoContent());
+        api.perform(get(url+"/historico").with(user)).andExpect(jsonPath("$.length()").value(2))
+            .andExpect(jsonPath("$[1].evidencia").value("Email recebido"));
+    }
 }

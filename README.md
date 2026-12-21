@@ -85,4 +85,7 @@ Na primeira inicialização exclusivamente na branch Neon development já provis
 ## Windows pessoal
 Com JDK 21 ou 22 e Maven no PATH, abra Iniciar-Trilha.cmd. Aguarde a mensagem Started Aplicacao, acesse http://127.0.0.1:8080 e entre como local com a senha aleatória mostrada no terminal. Feche com Ctrl+C. A senha muda a cada execução. Não compartilhe a saída do terminal. O arquivo H2 em %USERPROFILE%\\.trilha é independente do Neon e não é criptografado pela aplicação. Proteja o usuário do Windows. Para backup, copie a pasta com o aplicativo parado. Após atualizar o código, use mvn clean package antes de iniciar. O perfil desktop é exclusivo, sem Google, JWT ou acesso externo. Nunca publique esse perfil por túnel.
 
-Para importar um lote privado do formato da API no banco desktop, coloque carga.json em %USERPROFILE%\.trilha e execute java -jar target/vagas-0.1.0.jar --spring.profiles.active=desktop --importar-local. O servidor encerra após a carga. Não guarde o JSON no repositório.
+Para importar um lote privado do formato da API no banco desktop, coloque carga.json em %USERPROFILE%\.trilha e execute java -jar target/vagas-0.2.0.jar --spring.profiles.active=desktop --importar-local. O servidor encerra após a carga. Não guarde o JSON no repositório.
+
+## Histórico na versão 0.2.0
+Em Histórico, escolha Registrar evento. Notas (E08) e encerramento do anúncio (E07) preservam o processo. Convite (E04) muda a etapa para entrevista. Proposta (E05) e reprovação (E06) exigem evidência textual ou link. Os registros importados podem receber esses eventos no banco do painel, sem sincronização com a planilha. O registro é permanente. A versão não inclui edição de eventos nem envio de arquivos.

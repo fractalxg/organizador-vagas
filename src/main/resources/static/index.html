@@ -34,6 +34,9 @@ dialog label{display:block;margin:16px 0}dialog input{width:100%;display:block;m
 .primary{background:#5140bf;color:white;border-color:#5140bf}
 .item button,article button{padding:6px 10px;font-size:13px}
 #feedback{margin-top:10px;color:var(--accent)}
+details{margin:15px 0}summary{cursor:pointer;color:var(--accent);font-weight:650}
+select,textarea{width:100%;padding:10px;font:inherit;background:var(--paper);color:inherit;border:1px solid var(--line);border-radius:10px}
+textarea{min-height:80px}details button{margin-top:12px}
 </style>
 <header><nav><div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="#b7f8d5" d="M1 26V16H8V26ZM12 26V9H19V26ZM23 26V2H30V26Z"/></svg>Trilha</div>
 <button id="theme">Tema escuro</button><a id="login" href="/oauth2/authorization/google" hidden>Entrar com Google</a>
@@ -137,7 +140,7 @@ $('newJob').onclick=()=>{$('create').reset();modal('Nova vaga',true)};
 async function save(path,body){
  const r=await fetch('/painel/vagas'+path,{method:'POST',redirect:'error',
   headers:{'Content-Type':'application/json','X-CSRF-TOKEN':csrf},body:JSON.stringify(body)});
- if(!r.ok)throw Error(r.status===409?'Vaga duplicada ou desatualizada. Confira a lista.':'Não foi possível salvar. Verifique a sessão.');
+ if(!r.ok)throw Error(r.status===409?'Registro duplicado ou etapa alterada. Atualize a página e confira o histórico.':'Não foi possível salvar. Verifique a sessão.');
 }
 async function finish(){
  $('modal').close();$('clear').click();
@@ -158,6 +161,49 @@ $('create').onsubmit=async e=>{
  }catch(err){$('feedback').textContent=err.message}
 };
 let request=0;
+function eventForm(box,v){
+ const panel=add(box,'details','');
+ add(panel,'summary','Registrar evento');
+ const form=add(panel,'form','');
+ const type=add(add(form,'label','Tipo de evento'),'select','');
+ const choices={E08:'Nota de acompanhamento'};
+ if(v.disponibilidade!=='V02')choices.E07='Anúncio encerrado';
+ if(v.inscrito!==false && ['C01','C02','C03','C04','C05','C09','C11'].includes(v.status)){
+  if(!['C03','C11'].includes(v.status))choices.E04='Convite para entrevista';
+  choices.E05='Aprovação ou proposta';choices.E06='Reprovação';
+ }
+ for(const [value,title] of Object.entries(choices))add(type,'option',title).value=value;
+ const desc=add(add(form,'label','Descrição'),'textarea','');
+ desc.maxLength=2000;desc.required=true;
+ const label=add(form,'label','');
+ const help=add(label,'span','');
+ const proof=add(label,'input','');proof.maxLength=4000;
+ const message=add(form,'p','');
+ type.onchange=()=>{
+  proof.required=['E05','E06'].includes(type.value);
+  help.textContent=proof.required?'Evidência obrigatória (texto ou link)':'Evidência opcional';
+  message.textContent=({E07:'Encerra apenas o anúncio. A candidatura mantém a etapa atual.',E08:'A nota mantém a etapa atual.',E04:'A candidatura passará para Entrevista.',E05:'A candidatura passará para Aprovação ou proposta.',E06:'A candidatura será marcada como reprovada.'})[type.value];
+ };
+ type.onchange();
+ const submit=add(form,'button','Salvar evento','primary');
+ const error=add(form,'p','');error.setAttribute('role','alert');
+ form.onsubmit=async e=>{
+  e.preventDefault();
+  const codigo=type.value,descricao=desc.value.trim(),evidencia=proof.value.trim();
+  if(!descricao||(proof.required&&!evidencia)){error.textContent='Preencha os campos obrigatórios.';return}
+  submit.disabled=true;
+  try{
+   if(simulated){
+    v.events??=[];
+    if(v.events.some(x=>x.codigo===codigo&&x.descricao===descricao&&x.evidencia===evidencia))throw Error('Este evento já existe.');
+    v.events.push({codigo,descricao,evidencia,data:new Date().toLocaleString('pt-BR')});
+    if(codigo==='E07')v.disponibilidade='V02';
+    v.status=({E04:'C05',E05:'C06',E06:'C07'})[codigo]||v.status;
+   }else await save('/'+v.id+'/eventos',{codigo,descricao,evidencia,versao:v.versao});
+   finish();
+  }catch(err){error.textContent=err.message;submit.disabled=false}
+ };
+}
 async function details(v){
  const n=++request;
  modal(v.empresa,false);
@@ -180,11 +226,13 @@ async function details(v){
    events=await r.json();
   }
   if(n!==request)return;
+  eventForm(box,v);
   if(!events.length)add(box,'p','Nenhum evento registrado.');
-  for(const ev of events){
+  for(const ev of [...events].reverse()){
    const item=add(box,'article','');
    add(item,'small',[ev.data,ev.codigo,ev.situacao].filter(Boolean).join(' · '));
    add(item,'p',ev.descricao);
+   if(ev.evidencia)add(item,'small','Evidência · '+ev.evidencia);
   }
  }catch{if(n===request)$('feedback').textContent='Falha ao carregar o histórico.'}
 }

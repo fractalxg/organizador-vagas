@@ -26,7 +26,7 @@ class VagasWeb {
     }
 
     record Nova(@NotBlank @Size(max=500) String empresa, @NotBlank @Size(max=500) String cargo) {}
-    record Evento(String data,String codigo,String descricao,String situacao) {}
+    record Evento(String data,String codigo,String descricao,String situacao,String evidencia) {}
     record Confirmacao(@NotNull @PositiveOrZero Long versao) {}
 
     private String titular(Authentication conta) {
@@ -72,10 +72,70 @@ class VagasWeb {
         String vaga = db.sql("select id_vaga from candidatura where titular=? and id=?")
             .params(dono,id).query(String.class).single();
         String evento = UUID.randomUUID().toString();
+        int ordem = db.sql("select coalesce(max(ordem),0)+1 from evento where titular=? and id_vaga=?")
+            .params(dono,vaga).query(Integer.class).single();
         var linha = List.of(vaga,Instant.now().toString(),"E08","Candidatura realizada","Usuário",
             "","","Confirmada",evento,"ATIVO","","Aguardar retorno");
-        db.sql("insert into evento(titular,id_evento,id_vaga,codigo,dados_origem,ordem) values(?,?,?,'E08',?,1)")
-            .params(dono,evento,vaga,json.writeValueAsString(linha)).update();
+        db.sql("insert into evento(titular,id_evento,id_vaga,codigo,dados_origem,ordem) values(?,?,?,'E08',?,?)")
+            .params(dono,evento,vaga,json.writeValueAsString(linha),ordem).update();
+    }
+
+    record Registro(@NotNull @PositiveOrZero Long versao,
+                    @NotNull @Pattern(regexp="E0[4-8]") String codigo,
+                    @NotBlank @Size(max=2000) String descricao,
+                    @NotNull @Size(max=4000) String evidencia) {}
+    record Estado(String vaga,String processo,String disponibilidade,boolean inscrito) {}
+
+    @PostMapping("/{id}/eventos")
+    @ResponseStatus(NO_CONTENT)
+    @Transactional(rollbackFor=Exception.class)
+    public void registrar(Authentication conta, @PathVariable UUID id,
+                          @Valid @RequestBody Registro pedido) throws Exception {
+        String dono = titular(conta);
+        Estado atual = db.sql("""
+            select id_vaga as vaga,status as processo,disponibilidade,coalesce(inscrito,false) as inscrito
+            from candidatura where titular=? and id=? and versao=? and id_vaga is not null for update
+            """).params(dono,id,pedido.versao()).query(Estado.class).optional()
+            .orElseThrow(() -> new ResponseStatusException(CONFLICT));
+        String codigo = pedido.codigo();
+        String descricao = pedido.descricao().strip();
+        String evidencia = pedido.evidencia().strip();
+        String status = atual.processo();
+        String disponibilidade = atual.disponibilidade();
+        if (Set.of("E04","E05","E06").contains(codigo)) {
+            if (!atual.inscrito() || !Set.of("C01","C02","C03","C04","C05","C09","C11").contains(status))
+                throw new ResponseStatusException(CONFLICT);
+            if (codigo.equals("E04")) {
+                if (Set.of("C03","C11").contains(status)) throw new ResponseStatusException(CONFLICT);
+                status = "C05";
+            } else {
+                if (evidencia.isBlank()) throw new ResponseStatusException(BAD_REQUEST);
+                status = codigo.equals("E05") ? "C06" : "C07";
+            }
+        } else if (codigo.equals("E07")) {
+            if ("V02".equals(disponibilidade)) throw new ResponseStatusException(CONFLICT);
+            disponibilidade = "V02";
+        }
+
+        int ordem = 1;
+        var anteriores = db.sql("select ordem,dados_origem from evento where titular=? and id_vaga=?")
+            .params(dono,atual.vaga()).query().listOfRows();
+        for (var anterior : anteriores) {
+            if (anterior.get("ordem") instanceof Number n) ordem = Math.max(ordem,n.intValue()+1);
+            var r = json.readTree(anterior.get("dados_origem").toString());
+            if (codigo.equals(r.path(2).asText()) && descricao.equals(r.path(3).asText().strip())
+                && evidencia.equals(r.path(5).asText().strip())) throw new ResponseStatusException(CONFLICT);
+        }
+        int mudou = db.sql("""
+            update candidatura set status=?, disponibilidade=?, versao=versao+1
+            where titular=? and id=? and versao=?
+            """).params(status,disponibilidade,dono,id,pedido.versao()).update();
+        if (mudou!=1) throw new ResponseStatusException(CONFLICT);
+        String evento=UUID.randomUUID().toString();
+        var linha=List.of(atual.vaga(),Instant.now().toString(),codigo,descricao,"Usuário",
+            evidencia,"","",evento,"ATIVO","","");
+        db.sql("insert into evento(titular,id_evento,id_vaga,codigo,dados_origem,ordem) values(?,?,?,?,?,?)")
+            .params(dono,evento,atual.vaga(),codigo,json.writeValueAsString(linha),ordem).update();
     }
 
     @GetMapping("/{id}/historico")
@@ -88,7 +148,7 @@ class VagasWeb {
             """).params(conta.getName(),id).query((rs,i) -> {
                 try {
                     var r=json.readTree(rs.getString(1));
-                    return new Evento(r.path(1).asText(),r.path(2).asText(),r.path(3).asText(),r.path(9).asText());
+                    return new Evento(r.path(1).asText(),r.path(2).asText(),r.path(3).asText(),r.path(9).asText(),r.path(5).asText());
                 } catch (java.io.IOException ex) {
                     throw new IllegalStateException("Histórico inválido");
                 }
