@@ -65,3 +65,14 @@ Use uma instância local do Spring conectada exclusivamente ao banco de desenvol
 O operador precisa de Python 3, SHEET_ID, SHEETS_TOKEN (access token OAuth de leitura do Sheets) e VAGAS_TOKEN (access token da API com escopo vagas:importar). Injete os valores no ambiente apenas durante o uso. Execute `python tools/importar.py` para conferir a prévia. Execute `python tools/importar.py --confirmar` para ler novamente e confirmar o lote exibido. O script só lê o Google e envia os dados ao servidor local na porta 8080. Não salve tokens no repositório.
 
 POST /api/v1/importacoes recebe vagas e eventos como matrizes de strings sem cabeçalho, nas ordens A:V e A:L de tools/modelo.json. A confirmação exige ?confirmar=true. O total novos soma vagas e eventos. Repetições idênticas são ignoradas, alterações no mesmo ID retornam 409 e dados inválidos retornam 400. A transação preserva as linhas originais inclusive links e auditoria. A disponibilidade e o processo vêm da planilha. Inscrito falso é separado na análise de processos. Ainda não há sincronização contínua, download de anexos ou reprocessamento automático de eventos. Use uma cópia estável da planilha.
+
+## Painel Trilha
+
+Abra src/main/resources/static/index.html como arquivo local para usar dados fictícios. A interface é somente leitura. A aplicação serve a mesma página em / com o perfil google. Antes do login, a demonstração aparece identificada. Após o login, uma conta sem vínculo recebe lista vazia.
+
+1. Em um cliente OAuth web no Google Cloud, cadastre http://localhost:8080/login/oauth2/code/google para testes locais. Em produção, use a origem HTTPS correspondente e SERVER_SERVLET_SESSION_COOKIE_SECURE=true.
+2. Defina SPRING_PROFILES_ACTIVE=google, GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET além das variáveis de banco e JWT. Execute mvn spring-boot:run somente em um banco autorizado para migrações persistentes. O Flyway aplicará inclusive V4.
+3. O administrador verifica os dois identificadores e associa o sub estável do Google ao titular (sub do emissor da API) na tabela conta_google. Cada vínculo é único. Nunca associe por coincidência de email. Sem vínculo a sessão não dá acesso às vagas.
+4. /painel/dados usa sessão OIDC e o logout exige POST com CSRF. A API /api/v1 continua separada, com Bearer JWT. O login pede openid e email. Não concede acesso ao Sheets.
+
+Os testes usam identidade simulada. A validação final exige cliente Google real e uma base de desenvolvimento vinculada.

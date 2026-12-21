@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trilha · Candidaturas</title>
+<style>
+*{box-sizing:border-box}body{--bg:#f5f6fa;--paper:white;--ink:#172244;--soft:#616b84;--line:#e1e5ee;--accent:#5140bf;--tint:#eeeaff;margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+body.dark{--bg:#111528;--paper:#1c2239;--ink:#eff1ff;--soft:#b5bed9;--line:#313957;--accent:#c2b6ff;--tint:#352f60;color-scheme:dark}
+header{background:#171e40;color:white}nav,main{width:min(1150px,92%);margin:auto}nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}nav{padding:17px 0}.brand{font-size:23px;letter-spacing:-1px;font-weight:800;display:flex;align-items:center;gap:10px;margin-right:auto}
+main{padding:34px 0}h1,h2,p{margin:0}h1{letter-spacing:-1.5px;font-size:clamp(29px,4vw,40px)}h2{font-size:18px;letter-spacing:-.4px}
+button,input,a{font:inherit;color:inherit;border:1px solid var(--line);border-radius:10px;padding:10px 15px;background:var(--paper);text-decoration:none}button,a{cursor:pointer;font-weight:600}button:hover,a:hover{outline:2px solid #9889ff}nav button{background:#2e3558;border:0}a{background:white;color:#171e40;font-size:14px}
+#info,p,small{color:var(--soft)}#info{margin:3px 0 24px;overflow-wrap:anywhere}
+#cards,#board{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+#cards button{text-align:left;padding:20px;border-radius:16px;font-weight:500;color:var(--soft)}
+strong{font-size:34px;color:var(--ink);display:block;letter-spacing:-1px}
+#cards button:first-child{background:#5140bf;color:white;border-color:#5140bf}
+#cards button:first-child strong{color:white}
+section,article{background:var(--paper);border:1px solid var(--line);border-radius:15px;padding:20px}
+section{margin-top:20px}#bars{display:flex;gap:4px;height:15px;margin:18px 0;border-radius:6px;overflow:hidden;background:var(--bg)}
+#legend{display:flex;gap:14px;flex-wrap:wrap}#legend button{padding:3px;border:0;color:var(--soft);font-weight:500;font-size:14px}
+i{display:inline-block;width:10px;height:10px;border-radius:4px;margin-right:7px}
+.active{background:var(--tint);color:var(--accent);outline:2px solid var(--accent)}
+.row h2{margin-right:auto}input{width:min(100%,290px)}#results{margin:20px 0 10px}
+.item{display:grid;grid-template-columns:1fr 1.4fr 1.1fr .8fr;align-items:center;gap:12px;padding:15px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.tag{color:var(--accent);background:var(--tint);padding:5px 10px;border-radius:8px;font-size:13px;width:fit-content}
+#board>div{min-width:0;border-radius:12px;padding:12px;background:var(--bg)}article{padding:14px;margin-top:10px;overflow-wrap:anywhere}article p{margin:6px 0 12px}article small{display:block;margin-top:12px}
+[hidden]{display:none!important}
+@media(max-width:800px){#cards,#board{grid-template-columns:repeat(2,1fr);gap:10px}.item{grid-template-columns:1fr 1fr}section{padding:15px}#cards button{padding:13px}nav{gap:8px}input{width:100%}}
+@media(max-width:510px){#board{grid-template-columns:1fr}.brand{font-size:19px}nav button,a{padding:8px;font-size:13px}}
+</style>
+<header><nav><div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="#b7f8d5" d="M1 26V16H8V26ZM12 26V9H19V26ZM23 26V2H30V26Z"/></svg>Trilha</div>
+<button id="theme">Tema escuro</button><a id="login" href="/oauth2/authorization/google" hidden>Entrar com Google</a>
+<form method="post" action="/logout" hidden><input type="hidden" name="_csrf"><button>Sair</button></form></nav></header>
+<main>
+<h1>Minhas candidaturas</h1><div id="info" role="status">Carregando…</div>
+<div id="cards"></div>
+<section><div class="row"><h2>Distribuição por etapa</h2><button id="clear">Limpar filtros</button></div>
+<div id="bars"></div><div id="legend"></div></section>
+<section><div class="row"><h2>Oportunidades</h2><input id="search" type="search" placeholder="Buscar empresa ou cargo" aria-label="Buscar empresa ou cargo"><button id="list">Lista</button><button id="kanban">Kanban</button></div>
+<p id="results" aria-live="polite"></p><div id="rows"></div><div id="board" hidden></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const names=['Sem inscrição','Aguardando retorno','Em análise','Etapa aberta','Etapa concluída','Entrevista','Aprovação ou proposta','Reprovada','Desistência','Indefinida','Encerrada pela empresa','Após entrevista','Reaproveitamento'];
+const stages=['A avaliar','Em andamento','Entrevistas','Propostas','Finalizadas','Reaproveitamento','Indefinidas'];
+const colors=['#9aa6bc','#7964eb','#139988','#d39921','#db717a','#478cd4','#888'];
+const demo=['Orbe','Pinho','Estúdio Lume','Via Clara','Bambu','Farol','Nuvia','Ponto Norte','Arco','Oliva','Sabiá','Jatobá'].map((empresa,i)=>({
+ empresa,cargo:['Dev Java Jr.','Backend · Spring Boot','Android · Kotlin','Engenharia de software'][i%4],
+ status:'C'+String([3,5,1,11,2,6,1,4,7,0,10,12][i]).padStart(2,'0'),disponibilidade:i===10?'V02':i%3?'V01':'V00'
+}));
+let data=[],filter='',kanban=false;
+function stage(v){
+ if(v.inscrito===false)return 0;
+ return [0,1,1,1,1,2,3,4,4,6,4,2,5][Number(v.status.slice(1))]??6;
+}
+function add(parent,tag,value,css=''){
+ const el=document.createElement(tag);el.textContent=value;el.className=css;parent.append(el);return el;
+}
+function pick(parent,label,key,count){
+ const b=add(parent,'button',label,filter===key?'active':'');
+ b.setAttribute('aria-pressed',filter===key);
+ if(count!==undefined)add(b,'strong',count);
+ b.onclick=()=>{filter=filter===key?'':key;render()};
+ return b;
+}
+const groups={'Todas':()=>true,'Processos ativos':v=>[1,2].includes(stage(v)),'Em entrevista':v=>stage(v)===2,'Propostas ou aprovações':v=>stage(v)===3};
+function render(){
+ for(const id of ['cards','bars','legend','rows','board'])$(id).replaceChildren();
+ for(const [label,test] of Object.entries(groups))pick($('cards'),label,label,data.filter(test).length);
+ stages.forEach((s,i)=>{
+  const n=data.filter(v=>stage(v)===i).length;
+  if(!n)return;
+  const bar=add($('bars'),'div','');bar.style.flex=n;bar.style.background=colors[i];
+  const btn=pick($('legend'),s+' · '+n,s);
+  const dot=document.createElement('i');dot.style.background=colors[i];btn.prepend(dot);
+ });
+ const text=$('search').value.toLowerCase().trim();
+ const visible=data.filter(v=>(!filter||(groups[filter]?groups[filter](v):stages[stage(v)]===filter))&&
+  (v.empresa+' '+v.cargo).toLowerCase().includes(text));
+ $('results').textContent=(filter||'Todas')+' · '+visible.length+' de '+data.length+(visible.length?'':' · Nenhuma oportunidade encontrada');
+ $('rows').hidden=kanban;$('board').hidden=!kanban;
+ $('list').className=kanban?'':'active';$('kanban').className=kanban?'active':'';
+ function item(parent,v){
+  const row=add(parent,kanban?'article':'div','',kanban?'':'item');
+  add(row,'b',v.empresa);add(row,'p',v.cargo);
+  add(row,'span',names[Number(v.status.slice(1))]||v.status,'tag');
+  add(row,'small',({V01:'Anúncio aberto',V02:'Anúncio encerrado'})[v.disponibilidade]||'Não verificado');
+ }
+ if(!kanban)visible.forEach(v=>item($('rows'),v));
+ else stages.forEach((s,i)=>{
+   const vs=visible.filter(v=>stage(v)===i);if(!vs.length)return;
+   const col=add($('board'),'div','');col.style.borderTop='4px solid '+colors[i];
+   add(col,'b',s+' · '+vs.length);vs.forEach(v=>item(col,v));
+ });
+}
+$('clear').onclick=()=>{filter='';$('search').value='';render()};
+$('search').oninput=render;
+$('kanban').onclick=()=>{kanban=true;render()};
+$('list').onclick=()=>{kanban=false;render()};
+$('theme').onclick=()=>{$('theme').textContent=document.body.classList.toggle('dark')?'Tema claro':'Tema escuro'};
+async function start(){
+ const offline=location.protocol==='file:';
+ try{
+  const response=offline?null:await fetch('/painel/dados',{cache:'no-store',redirect:'error'});
+  if(offline||response.status===401){
+   data=demo;$('login').hidden=offline;
+   $('info').textContent=(location.search.includes('erro=login')?'Falha no login. ':'')+'Demonstração · Dados fictícios';
+  }else{
+   if(!response.ok)throw Error();
+   const d=await response.json();data=d.vagas;
+   $('info').textContent=(d.email||'Conta Google')+(d.vinculada?' · Consulta':' · Conta ainda sem vínculo com uma base');
+   document.querySelector('form').hidden=false;document.querySelector('[name=_csrf]').value=d.csrf;
+  }
+ }catch{$('info').textContent='Falha ao carregar a sessão. Recarregue a página.'}
+ render();
+}
+start();
+</script></html>
