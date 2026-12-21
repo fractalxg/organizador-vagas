@@ -12,7 +12,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest(properties={"DB_URL=jdbc:h2:mem:vagas;MODE=PostgreSQL","DB_USER=sa","DB_PASSWORD=",
+@SpringBootTest(properties={"vagas.edicao-direta=true","DB_URL=jdbc:h2:mem:vagas;MODE=PostgreSQL","DB_USER=sa","DB_PASSWORD=",
     "JWT_ISSUER=https://example.org","JWT_AUDIENCE=vagas"})
 @AutoConfigureMockMvc
 class ApiTest {

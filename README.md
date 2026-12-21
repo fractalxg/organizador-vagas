@@ -53,3 +53,8 @@ Crie uma branch de trabalho a partir de develop com `git switch -c feature/nome 
 Abra um pull request para develop. Para liberar uma versão, abra outro de develop para main e use merge commit. Incorpore correções urgentes de main em develop.
 O GitHub Actions executa os testes em pushes e pull requests nas duas branches. Após a primeira execução, se o plano permitir, proteja main exigindo pull request e o check backend, sem exigir aprovação de terceiros para trabalho individual. Bloqueie force push e exclusão.
 O deploy é independente. Reserve bancos e credenciais separados para desenvolvimento e produção.
+
+## Revisão do Apps Script
+PATCH direto retorna 403 por padrão. A opção vagas.edicao-direta=true é exclusiva dos testes com dados fictícios. Historico.consolidar reproduz a leitura cronológica para uma vaga, ainda sem ligação ao banco. O prefixo [C10], [C11] ou [C12] seguido de espaço foi inferido do formato de gravação de addEvento porque o Docs converteu parte da expressão em equação.
+
+Para a integração, importar a coluna Candidatura Realizada e exigir SIM na contagem de ativos. A consulta atual considera só o código. Preservar ordem das linhas em empates de data. Separar confirmação inicial (E08) de eventos posteriores. Conferir versão, titular, evidências e duplicidade antes de inserir evento e atualizar o resumo na mesma transação. A exclusão lógica deve manter a auditoria. Ampliar empresa e cargo de 255 para 500 antes da importação para acomodar o limite do legado.

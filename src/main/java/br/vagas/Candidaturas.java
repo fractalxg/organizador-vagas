@@ -14,6 +14,8 @@ import org.springframework.http.HttpStatus;
 @RequestMapping("/api/v1")
 class Candidaturas {
     private final JdbcClient db;
+    @org.springframework.beans.factory.annotation.Value("${vagas.edicao-direta:false}")
+    private boolean edicaoDireta;
 
     Candidaturas(JdbcClient db) {
         this.db = db;
@@ -62,6 +64,7 @@ class Candidaturas {
     @PatchMapping("/candidaturas/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void editar(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody Edicao dados) {
+        if (!edicaoDireta) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         int alteradas = db.sql("update candidatura set status=?, versao=versao+1 where id=? and titular=? and versao=?")
             .params(dados.status().strip(), id, jwt.getSubject(), dados.versao()).update();
         if (alteradas == 0) throw new ResponseStatusException(HttpStatus.CONFLICT, "Recarregue as candidaturas");
