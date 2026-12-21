@@ -102,11 +102,15 @@ A série mensal usa a data de inscrição importada ou o evento E08 de confirma�
 
 O modo desktop não escreve no Sheets. A importação cria uma cópia, sem conciliação automática de alterações. O Apps Script continua trabalhando sobre a planilha. Não use uma nova importação como forma de sincronizar edições.
 
-## 0.5.0 · Google Sheets no desktop
+## 0.6.0 · Google Sheets no desktop
 
-A sincronização é opcional e manual. Nenhuma alteração sai automaticamente do computador.
+O modo inicial é manual. No Windows, abra Google Sheets, confira o destino e escolha **Ativar sincronização automática**. Autorize o acesso offline. O Trilha sincroniza ao iniciar, depois de salvar e a cada 60 segundos enquanto o servidor estiver aberto, inclusive após logout. Para parar, use **Desativar sincronização automática**. Isso apaga a autorização persistente local. Para revogar o acesso também no Google, use as permissões da conta.
+
+O arquivo automatico.dpapi é protegido pela conta Windows e vinculado à planilha e ao cliente OAuth. Em modo de teste o Google pode exigir nova autorização após sete dias. A pasta .trilha/backups mantém as últimas 20 prévias automáticas com dados pessoais em JSON sem criptografia. Proteja seu perfil. As mudanças locais persistem no banco durante falhas de rede. Conflitos e exclusões ficam bloqueados até correção manual nas fontes. Não altere IDs. Não use dois servidores simultaneamente.
+
+Configuração e alternativa manual
 1. Ative Google Sheets API no projeto do Google Cloud. Configure Google Auth Platform (público externo em teste com seu email como usuário de teste, se aplicável). Em Clientes crie um cliente OAuth **Aplicativo para computador**, com escopo https://www.googleapis.com/auth/spreadsheets. O escopo permite ler e editar planilhas da conta. A aplicação usa o ID indicado no próximo passo.
-2. Guarde o JSON baixado como %USERPROFILE%\.trilha\google.json. Crie planilha.txt na mesma pasta contendo apenas o ID do arquivo, sem aspas, em UTF-8 sem BOM. Mantenha o destino fixo para cada banco local. Não envie esses arquivos ao Git. A conexão exige o atalho padrão, http://127.0.0.1:8080 e autorização pelo navegador. O token fica na sessão, sem renovação automática. Saia para encerrar a sessão.
+2. Guarde o JSON baixado como %USERPROFILE%\.trilha\google.json. Crie planilha.txt na mesma pasta contendo apenas o ID do arquivo, sem aspas, em UTF-8 sem BOM. Mantenha o destino fixo para cada banco local. Não envie esses arquivos ao Git. A conexão exige o atalho padrão, http://127.0.0.1:8080 e autorização pelo navegador. No modo manual o token fica na sessão, sem renovação automática. Saia para encerrar a sessão.
 3. Entre no Trilha e abra Google Sheets, Conectar Google e Gerar prévia. Confira o destino, compare as linhas e selecione as vagas desejadas. Uma seleção inclui a ficha e todos os eventos correspondentes. Clique em Aplicar seleção e confirme. Não edite a planilha ou o legado durante o envio. Se o token expirar, conecte novamente.
 4. A prévia vence em cinco minutos. O servidor relê ambas as bases antes de aplicar e recusa prévias antigas. A leitura e a escrita na API Google são chamadas distintas. Uma edição concorrente nesse intervalo ainda pode conflitar. Se houver falha de rede, gere nova prévia antes de tentar novamente. Conciliar registra que ambos os lados já estão iguais.
 

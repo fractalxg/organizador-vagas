@@ -147,7 +147,11 @@ async function start(){
    if(!response.ok)throw Error();
    const d=await response.json();data=d.vagas;$('showAnalytics').hidden=!d.vinculada;csrf=d.csrf;$('newJob').hidden=!d.vinculada;
    $('sync').hidden=d.email!=='Base local';
-   if(!$('sync').hidden&&location.search==='?sheets=ok')$('sync').click();
+   if(!$('sync').hidden){
+    const retorno=location.search==='?sheets=ok';
+    if(retorno){history.replaceState(null,'','/');$('sync').click()}
+    atualizarSync(retorno);setInterval(()=>atualizarSync(false),5000);
+   }
    $('info').textContent=(d.email||'Conta Google')+(d.vinculada?(d.email==='Base local'?' · Sincronização manual':' · Sem sincronização'):' · Conta ainda sem vínculo com uma base');
    document.querySelector('nav form').hidden=false;document.querySelector('[name=_csrf]').value=d.csrf;
   }
@@ -441,7 +445,20 @@ $('sync').onclick=async()=>{
    add(box,'p','Configure o cliente OAuth para computador em .trilha/google.json e o ID da planilha em .trilha/planilha.txt no seu perfil do Windows. Não compartilhe as credenciais.');
    return;
   }
-  add(box,'p','A sincronização é manual. Nenhum envio acontece sem revisão.');
+  const status=await sheets('status');
+  if(status.ativo){
+   add(box,'p','Automática nos dois sentidos · '+status.estado+'. Conflitos e exclusões ficam bloqueados. Compare na prévia e ajuste os registros manualmente.');
+   add(box,'button','Desativar sincronização automática').onclick=async()=>{
+    try{await sheets('parar',{});location.reload()}catch(e){$('feedback').textContent=e.message}
+   };
+  }else add(box,'p','Modo manual. Revise a prévia ou ative o envio e o recebimento automáticos.');
+  const destino=add(box,'a','Conferir planilha de destino','download');
+  destino.href='https://docs.google.com/spreadsheets/d/'+encodeURIComponent(state.alvo)+'/edit';
+  destino.target='_blank';destino.rel='noopener noreferrer';
+  add(box,'button',status.ativo?'Renovar autorização automática':'Ativar sincronização automática').onclick=async()=>{
+   if(!confirm('Sincronizar automaticamente com a planilha indicada, inclusive mudanças pendentes? O Trilha guardará a autorização protegida pelo Windows e sincronizará mesmo após sair da sessão, enquanto o programa estiver aberto.'))return;
+   try{location.assign((await sheets('conectar?auto=true',{})).url)}catch(e){$('feedback').textContent=e.message}
+  };
   if(state.conectado){
    const preview=add(box,'button','Gerar prévia','primary');
    preview.onclick=async()=>{
@@ -450,10 +467,32 @@ $('sync').onclick=async()=>{
     catch(e){$('feedback').textContent=e.message;preview.disabled=false}
    };
   }
-  add(box,'button',state.conectado?'Reconectar':'Conectar Google').onclick=async()=>{
+  if(!status.ativo)add(box,'button',state.conectado?'Reconectar':'Conectar Google').onclick=async()=>{
    try{location.assign((await sheets('conectar',{})).url)}catch(e){$('feedback').textContent=e.message}
   };
  }catch(e){$('feedback').textContent=e.message}
 };
+let revisaoSync=-1, consultando=false;
+async function atualizarSync(retorno){
+ if(consultando)return;
+ consultando=true;
+ try{
+  const s=retorno?await sheets('agendar',{}):await sheets('status');
+  $('info').textContent='Base local · '+s.estado;
+  if(!s.ativo||s.revisao===revisaoSync||$('modal').open)return;
+  const r=await fetch('/painel/dados',{cache:'no-store',redirect:'error'});
+  if(!r.ok)throw Error();
+  const d=await r.json();
+  if($('modal').open)return;
+  data=d.vagas;render();
+  if(!$('analytics').hidden){
+   const a=await fetch('/painel/analises',{cache:'no-store',redirect:'error'});
+   if(!a.ok)throw Error();
+   analytics(await a.json());
+  }
+  revisaoSync=s.revisao;
+ }catch{$('info').textContent='Não foi possível atualizar o painel. Confira a sessão.'}
+ finally{consultando=false}
+}
 start();
 </script></html>

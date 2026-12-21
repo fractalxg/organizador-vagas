@@ -204,6 +204,27 @@ class Sincronia {
         if(!p.equals(rev.plano()))throw new ResponseStatusException(CONFLICT);
         exigir(pedido.selecionados()!=null&&!pedido.selecionados().isEmpty());
         var selecionados=new HashSet<>(pedido.selecionados());
+        return executar(session,p,selecionados);
+    }
+
+    @Transactional(rollbackFor=Exception.class)
+    public int automatico() throws Exception {
+        Plano p=plano(null);
+        var seguros=new HashSet<String>();
+        for(var m:p.itens())if(!m.direcao().equals("conflito"))seguros.add(m.chave());
+        int conflitos=p.itens().size()-seguros.size();
+        if(!seguros.isEmpty()){
+            db.sql("select titular from conta_google where google_sub='local' and titular='local' for update")
+                .query(String.class).single();
+            if(!p.equals(plano(null)))throw new ResponseStatusException(CONFLICT);
+            sheets.backup(p);
+            executar(null,p,seguros);
+        }
+        return conflitos;
+    }
+
+    private Map<String,Integer> executar(HttpSession session,Plano p,Set<String> selecionados) throws Exception {
+        int total=selecionados.size();
         var envios=new ArrayList<Map<String,Object>>();
         int linhaV=p.remoto().vagas().size()+2,linhaE=p.remoto().eventos().size()+2;
         var ids=new HashSet<String>();
@@ -236,6 +257,6 @@ class Sincronia {
         }
         exigir(selecionados.isEmpty());
         if(!envios.isEmpty())sheets.enviar(session,p.alvo(),envios);
-        return Map.of("aplicados",pedido.selecionados().size());
+        return Map.of("aplicados",total);
     }
 }

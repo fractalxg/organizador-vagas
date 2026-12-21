@@ -47,7 +47,7 @@ class Sheets {
     Map<String,Object> estado(HttpSession session){
         try{
             cliente();
-            return Map.of("alvo",alvo(),"conectado",session.getAttribute("tokenSheets")!=null);
+            return Map.of("alvo",alvo(),"conectado",ativo()||session.getAttribute("tokenSheets")!=null);
         }catch(Exception e){return Map.of("conectado",false);}
     }
 
@@ -58,7 +58,8 @@ class Sheets {
     }
 
     @PostMapping("/conectar")
-    Map<String,String> conectar(HttpSession session) throws Exception {
+    Map<String,String> conectar(HttpSession session,@RequestParam(defaultValue="false") boolean auto) throws Exception {
+        session.setAttribute("automatico",auto?alvo():"");
         var state=UUID.randomUUID().toString();
         var verifier=UUID.randomUUID().toString()+UUID.randomUUID();
         session.setAttribute("googleState",state);
@@ -68,7 +69,7 @@ class Sheets {
         return Map.of("url","https://accounts.google.com/o/oauth2/v2/auth?"+form(Map.of(
             "client_id",cliente().path("client_id").asText(),"redirect_uri",CALLBACK,
             "response_type","code","state",state,"code_challenge",challenge,"code_challenge_method","S256",
-            "scope","https://www.googleapis.com/auth/spreadsheets","access_type","online")));
+            "scope","https://www.googleapis.com/auth/spreadsheets","access_type",auto?"offline":"online","prompt",auto?"consent":"select_account")));
     }
 
     @GetMapping("/retorno")
@@ -84,6 +85,14 @@ class Sheets {
             .header("Content-Type","application/x-www-form-urlencoded").POST(HttpRequest.BodyPublishers.ofString(body)));
         String token=result.path("access_token").asText("");
         if(token.isBlank())throw new ResponseStatusException(UNAUTHORIZED);
+        String destino=(String)session.getAttribute("automatico");
+        session.removeAttribute("automatico");
+        if(!destino.isEmpty()){
+            if(!destino.equals(alvo()))throw new ResponseStatusException(CONFLICT);
+            String refresh=result.path("refresh_token").asText("");
+            if(refresh.isBlank())throw new ResponseStatusException(UNAUTHORIZED);
+            guardar(destino,c.path("client_id").asText(),refresh);
+        }
         session.setAttribute("tokenSheets",token);
         session.removeAttribute("previa");
         return new RedirectView("/?sheets=ok");
@@ -95,8 +104,8 @@ class Sheets {
         return json.readTree(r.body());
     }
 
-    private HttpRequest.Builder api(HttpSession session,String id,String path){
-        var token=session.getAttribute("tokenSheets");
+    private HttpRequest.Builder api(HttpSession session,String id,String path) throws Exception {
+        var token=session==null||ativo()?acesso(id):session.getAttribute("tokenSheets");
         if(token==null)throw new ResponseStatusException(UNAUTHORIZED);
         return HttpRequest.newBuilder(URI.create("https://sheets.googleapis.com/v4/spreadsheets/"+id+"/values:"+path))
             .header("Authorization","Bearer "+token);
@@ -126,5 +135,72 @@ class Sheets {
         var body=json.writeValueAsString(Map.of("valueInputOption","RAW","data",mudancas));
         executar(api(session,id,"batchUpdate").header("Content-Type","application/json")
             .POST(HttpRequest.BodyPublishers.ofString(body)));
+    }
+
+    private final Path arquivo=dir.resolve("automatico.dpapi");
+    private String bearer, destinoAtual;
+    private long vence;
+
+    void backup(Sincronia.Plano p) throws Exception {
+        var pasta=Files.createDirectories(dir.resolve("backups"));
+        var tmp=Files.createTempFile(pasta,"sync",".tmp");
+        json.writeValue(tmp.toFile(),p);
+        Files.move(tmp,pasta.resolve("sync-"+System.currentTimeMillis()+".json"));
+        try(var lista=Files.list(pasta)){
+            for(var f:lista.filter(x->x.getFileName().toString().matches("sync-[0-9]+[.]json"))
+                    .sorted(Comparator.reverseOrder()).skip(20).toList())Files.deleteIfExists(f);
+        }
+    }
+
+    boolean ativo(){return Files.isRegularFile(arquivo);}
+
+    // DPAPI CurrentUser. Segredos passam somente pelos fluxos do processo.
+    private String proteger(String valor,boolean cifrar) throws Exception {
+        String comando="$ErrorActionPreference='Stop'; Add-Type -AssemblyName System.Security; "+
+            "$v=[Convert]::FromBase64String([Console]::ReadLine()); "+
+            "[Convert]::ToBase64String([Security.Cryptography.ProtectedData]::"+
+            (cifrar?"Protect":"Unprotect")+"($v,$null,[Security.Cryptography.DataProtectionScope]::CurrentUser))";
+        var exe=Path.of(System.getenv("SystemRoot"),"System32","WindowsPowerShell","v1.0","powershell.exe");
+        var proc=new ProcessBuilder(exe.toString(),"-NoProfile","-NonInteractive","-Command",comando)
+            .redirectError(ProcessBuilder.Redirect.DISCARD).start();
+        try{
+            try(var out=proc.getOutputStream()){out.write((valor+"\r\n").getBytes(UTF_8));}
+            if(!proc.waitFor(10,java.util.concurrent.TimeUnit.SECONDS)||proc.exitValue()!=0)
+                throw new IllegalStateException();
+            String resposta=new String(proc.getInputStream().readAllBytes(),UTF_8).strip();
+            if(resposta.isEmpty())throw new IllegalStateException();
+            return resposta;
+        }finally{proc.destroyForcibly();}
+    }
+
+    private synchronized void guardar(String id,String cliente,String refresh) throws Exception {
+        var dados=json.writeValueAsBytes(Map.of("id",id,"cliente",cliente,"refresh",refresh));
+        var tmp=Files.createTempFile(dir,"oauth",".tmp");
+        Files.writeString(tmp,proteger(Base64.getEncoder().encodeToString(dados),true));
+        Files.move(tmp,arquivo,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
+        bearer=null;
+    }
+
+    synchronized void parar() throws Exception {
+        Files.deleteIfExists(arquivo);
+        bearer=null;
+    }
+
+    private synchronized String acesso(String id) throws Exception {
+        if(!ativo())throw new ResponseStatusException(UNAUTHORIZED);
+        if(bearer!=null&&id.equals(destinoAtual)&&System.currentTimeMillis()<vence)return bearer;
+        var salvo=json.readTree(Base64.getDecoder().decode(proteger(Files.readString(arquivo),false)));
+        var c=cliente();
+        if(!id.equals(salvo.path("id").asText())||!c.path("client_id").equals(salvo.path("cliente")))
+            throw new ResponseStatusException(CONFLICT);
+        String body=form(Map.of("grant_type","refresh_token","refresh_token",salvo.path("refresh").asText(),
+            "client_id",c.path("client_id").asText(),"client_secret",c.path("client_secret").asText()));
+        var r=executar(HttpRequest.newBuilder(URI.create("https://oauth2.googleapis.com/token"))
+            .header("Content-Type","application/x-www-form-urlencoded").POST(HttpRequest.BodyPublishers.ofString(body)));
+        String token=r.path("access_token").asText("");
+        if(token.isBlank())throw new ResponseStatusException(UNAUTHORIZED);
+        vence=System.currentTimeMillis()+1000L*(r.path("expires_in").asLong(3600)-90);
+        destinoAtual=id;
+        return bearer=token;
     }
 }

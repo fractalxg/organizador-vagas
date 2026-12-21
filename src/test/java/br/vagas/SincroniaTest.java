@@ -31,6 +31,22 @@ class SincroniaTest {
         assertThrows(ResponseStatusException.class,()->Sincronia.agrupar(lote));
     }
 
+    @Test @org.springframework.transaction.annotation.Transactional
+    void automatico() throws Exception {
+        var a=new Importacoes.Lote(List.of(linha("A")),List.of());
+        when(sheets.alvo()).thenReturn("teste");
+        when(sheets.ler(null,"teste")).thenReturn(a);
+        assertEquals(0,sync.automatico());
+        verify(sheets).backup(any());
+        assertEquals(0,sync.automatico());
+        db.sql("update candidatura set cargo='Outro'").update();
+        assertEquals(0,sync.automatico());
+        verify(sheets).enviar(null,"teste",List.of(Map.of("range","'Página1'!B2","values",List.of(List.of("Outro")))));
+        when(sheets.ler(null,"teste")).thenReturn(new Importacoes.Lote(List.of(),List.of()));
+        assertEquals(1,sync.automatico());
+        verify(sheets,times(1)).enviar(isNull(),anyString(),any());
+    }
+    @org.springframework.transaction.annotation.Transactional
     @Test void revisao() throws Exception {
         var session=new MockHttpSession();
         var a=new Importacoes.Lote(List.of(linha("A")),List.of());
@@ -56,6 +72,15 @@ class SincroniaTest {
         sync.aplicar(session,envio);
         verify(sheets).enviar(session,"teste",List.of(Map.of("range","'Página1'!B2","values",List.of(List.of("Outro")))));
         assertThrows(ResponseStatusException.class,()->sync.aplicar(session,envio));
+    }
+    @Test void falhaNoBackupImpedeImportacao() throws Exception {
+        var lote=new Importacoes.Lote(List.of(linha("A")),List.of());
+        when(sheets.alvo()).thenReturn("teste");
+        when(sheets.ler(null,"teste")).thenReturn(lote);
+        doThrow(new java.io.IOException()).when(sheets).backup(any());
+        assertThrows(java.io.IOException.class,sync::automatico);
+        assertEquals(0,db.sql("select count(*) from candidatura").query(Integer.class).single());
+        verify(sheets,never()).enviar(isNull(),anyString(),any());
     }
     @Test void bloqueiaRemocaoEConflito(){
         var base=new Sincronia.Grupo(linha("Original"),List.of());

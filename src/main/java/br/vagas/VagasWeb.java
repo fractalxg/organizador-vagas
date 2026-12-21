@@ -20,7 +20,11 @@ class VagasWeb {
     private final JdbcClient db;
     private final ObjectMapper json;
 
-    VagasWeb(JdbcClient db, ObjectMapper json) {
+    record Alteracao() {}
+    private final org.springframework.context.ApplicationEventPublisher eventos;
+
+    VagasWeb(JdbcClient db, ObjectMapper json, org.springframework.context.ApplicationEventPublisher eventos) {
+        this.eventos=eventos;
         this.db = db;
         this.json = json;
     }
@@ -30,6 +34,7 @@ class VagasWeb {
     record Confirmacao(@NotNull @PositiveOrZero Long versao) {}
 
     private String titular(Authentication conta) {
+        eventos.publishEvent(new Alteracao());
         return db.sql("select titular from conta_google where google_sub=? for update")
             .param(conta.getName()).query(String.class).optional()
             .orElseThrow(() -> new ResponseStatusException(FORBIDDEN));
