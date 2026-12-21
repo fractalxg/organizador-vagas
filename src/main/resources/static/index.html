@@ -27,12 +27,25 @@ i{display:inline-block;width:10px;height:10px;border-radius:4px;margin-right:7px
 [hidden]{display:none!important}
 @media(max-width:800px){#cards,#board{grid-template-columns:repeat(2,1fr);gap:10px}.item{grid-template-columns:1fr 1fr}section{padding:15px}#cards button{padding:13px}nav{gap:8px}input{width:100%}}
 @media(max-width:510px){#board{grid-template-columns:1fr}.brand{font-size:19px}nav button,a{padding:8px;font-size:13px}}
+
+dialog{color:var(--ink);background:var(--paper);border:0;border-radius:18px;width:min(94%,490px);padding:24px;overflow-wrap:anywhere}
+dialog::backdrop{background:#12162a99}
+dialog label{display:block;margin:16px 0}dialog input{width:100%;display:block;margin-top:4px}
+.primary{background:#5140bf;color:white;border-color:#5140bf}
+.item button,article button{padding:6px 10px;font-size:13px}
+#feedback{margin-top:10px;color:var(--accent)}
 </style>
 <header><nav><div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="#b7f8d5" d="M1 26V16H8V26ZM12 26V9H19V26ZM23 26V2H30V26Z"/></svg>Trilha</div>
 <button id="theme">Tema escuro</button><a id="login" href="/oauth2/authorization/google" hidden>Entrar com Google</a>
 <form method="post" action="/logout" hidden><input type="hidden" name="_csrf"><button>Sair</button></form></nav></header>
 <main>
-<h1>Minhas candidaturas</h1><div id="info" role="status">Carregando…</div>
+<div class="row"><h1 style="margin-right:auto">Minhas candidaturas</h1><button class="primary" id="newJob" hidden>＋ Nova vaga</button></div>
+<dialog id="modal" aria-labelledby="title"><div class="row"><h2 id="title"></h2><button id="closeModal">Fechar</button></div>
+<div id="detail"></div>
+<form id="create" hidden><label>Empresa<input required maxlength="500" id="company"></label>
+<label>Cargo<input required maxlength="500" id="role"></label>
+<button class="primary">Salvar vaga</button></form>
+<p role="alert" id="feedback"></p></dialog><div id="info" role="status">Carregando…</div>
 <div id="cards"></div>
 <section><div class="row"><h2>Distribuição por etapa</h2><button id="clear">Limpar filtros</button></div>
 <div id="bars"></div><div id="legend"></div></section>
@@ -82,7 +95,7 @@ function render(){
  $('list').className=kanban?'':'active';$('kanban').className=kanban?'active':'';
  function item(parent,v){
   const row=add(parent,kanban?'article':'div','',kanban?'':'item');
-  add(row,'b',v.empresa);add(row,'p',v.cargo);
+  const cell=add(row,'div','');add(cell,'b',v.empresa);add(cell,'br','');add(cell,'button','Histórico').onclick=()=>details(v);add(row,'p',v.cargo);
   add(row,'span',names[Number(v.status.slice(1))]||v.status,'tag');
   add(row,'small',({V01:'Anúncio aberto',V02:'Anúncio encerrado'})[v.disponibilidade]||'Não verificado');
  }
@@ -103,16 +116,77 @@ async function start(){
  try{
   const response=offline?null:await fetch('/painel/dados',{cache:'no-store',redirect:'error'});
   if(offline||response.status===401){
-   data=demo;$('login').hidden=offline;
-   $('info').textContent=(location.search.includes('erro=login')?'Falha no login. ':'')+'Demonstração · Dados fictícios';
+   data=demo;simulated=true;$('newJob').hidden=false;$('login').hidden=offline;
+   $('info').textContent=(location.search.includes('erro=login')?'Falha no login. ':'')+'Demonstração · Dados fictícios · Alterações duram até recarregar';
   }else{
    if(!response.ok)throw Error();
-   const d=await response.json();data=d.vagas;
+   const d=await response.json();data=d.vagas;csrf=d.csrf;$('newJob').hidden=!d.vinculada;
    $('info').textContent=(d.email||'Conta Google')+(d.vinculada?' · Consulta':' · Conta ainda sem vínculo com uma base');
-   document.querySelector('form').hidden=false;document.querySelector('[name=_csrf]').value=d.csrf;
+   document.querySelector('nav form').hidden=false;document.querySelector('[name=_csrf]').value=d.csrf;
   }
  }catch{$('info').textContent='Falha ao carregar a sessão. Recarregue a página.'}
  render();
+}
+let simulated=false,csrf;
+function modal(title,create){
+ $('title').textContent=title;$('create').hidden=!create;
+ $('detail').replaceChildren();$('feedback').textContent='';$('modal').showModal();
+}
+$('closeModal').onclick=()=>$('modal').close();
+$('newJob').onclick=()=>{$('create').reset();modal('Nova vaga',true)};
+async function save(path,body){
+ const r=await fetch('/painel/vagas'+path,{method:'POST',redirect:'error',
+  headers:{'Content-Type':'application/json','X-CSRF-TOKEN':csrf},body:JSON.stringify(body)});
+ if(!r.ok)throw Error(r.status===409?'Vaga duplicada ou desatualizada. Confira a lista.':'Não foi possível salvar. Verifique a sessão.');
+}
+async function finish(){
+ $('modal').close();$('clear').click();
+ if(!simulated)location.reload();
+}
+$('create').onsubmit=async e=>{
+ e.preventDefault();
+ const empresa=$('company').value.trim(),cargo=$('role').value.trim();
+ const norm=s=>s.toLowerCase().replace(/\s+/g,' ');
+ if(!empresa||!cargo){$('feedback').textContent='Preencha os dois campos.';return}
+ if(data.some(v=>norm(v.empresa)===norm(empresa)&&norm(v.cargo)===norm(cargo))){
+  $('feedback').textContent='Esta vaga já existe.';return;
+ }
+ try{
+  if(simulated)data.unshift({empresa,cargo,status:'C00',disponibilidade:'V00',local:true,inscrito:false,events:[]});
+  else await save('',{empresa,cargo});
+  finish();
+ }catch(err){$('feedback').textContent=err.message}
+};
+let request=0;
+async function details(v){
+ const n=++request;
+ modal(v.empresa,false);
+ const box=$('detail');add(box,'p',v.cargo+' · '+names[Number(v.status.slice(1))]);
+ if(v.local && v.status==='C00' && v.disponibilidade!=='V02'){
+  add(box,'button','Confirmar candidatura realizada','primary').onclick=async()=>{
+   try{
+    if(simulated){
+     v.status='C01';v.inscrito=true;v.events.push({codigo:'E08',descricao:'Candidatura realizada',data:new Date().toLocaleString('pt-BR')});
+    }else await save('/'+v.id+'/confirmacao',{versao:v.versao});
+    finish();
+   }catch(err){$('feedback').textContent=err.message}
+  };
+ }
+ try{
+  let events=v.events||[];
+  if(!simulated){
+   const r=await fetch('/painel/vagas/'+v.id+'/historico',{redirect:'error'});
+   if(!r.ok)throw Error();
+   events=await r.json();
+  }
+  if(n!==request)return;
+  if(!events.length)add(box,'p','Nenhum evento registrado.');
+  for(const ev of events){
+   const item=add(box,'article','');
+   add(item,'small',[ev.data,ev.codigo,ev.situacao].filter(Boolean).join(' · '));
+   add(item,'p',ev.descricao);
+  }
+ }catch{if(n===request)$('feedback').textContent='Falha ao carregar o histórico.'}
 }
 start();
 </script></html>

@@ -76,3 +76,8 @@ Abra src/main/resources/static/index.html como arquivo local para usar dados fic
 4. /painel/dados usa sessão OIDC e o logout exige POST com CSRF. A API /api/v1 continua separada, com Bearer JWT. O login pede openid e email. Não concede acesso ao Sheets.
 
 Os testes usam identidade simulada. A validação final exige cliente Google real e uma base de desenvolvimento vinculada.
+
+## Cadastro e histórico web
+O painel agora permite cadastrar empresa e cargo, consultar o histórico e confirmar a candidatura de vagas criadas pelo site. A confirmação grava E08 e atualiza a versão na mesma transação. Essa operação registra uma inscrição já feita pelo usuário. Não envia currículos. A demonstração mantém alterações em memória. Itens importados continuam em consulta e os cadastros web não voltam à planilha.
+
+Na primeira inicialização exclusivamente na branch Neon development já provisionada manualmente com os scripts V1 a V4, confira o destino e o esquema e use SPRING_PROFILES_ACTIVE=google,baseline-v4 para registrar o ponto inicial do Flyway. Depois use apenas google. Nunca ative baseline-v4 em produção, em um banco diferente ou sem verificar a versão existente.

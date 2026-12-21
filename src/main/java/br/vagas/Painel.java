@@ -33,7 +33,7 @@ class Painel {
             .build();
     }
 
-    record Item(String empresa, String cargo, String status, String disponibilidade, Boolean inscrito) {}
+    record Item(java.util.UUID id, long versao, String empresa, String cargo, String status, String disponibilidade, Boolean inscrito, boolean local) {}
     record Dados(String email, boolean vinculada, List<Item> vagas, String csrf) {}
 
     @GetMapping("/painel/dados")
@@ -41,7 +41,7 @@ class Painel {
         var titular = db.sql("select titular from conta_google where google_sub=?")
             .param(conta.getSubject()).query(String.class).optional();
         var vagas = titular.map(id -> db.sql("""
-            select empresa,cargo,status,disponibilidade,inscrito from candidatura
+            select id,versao,empresa,cargo,status,disponibilidade,inscrito,(dados_origem is null and id_vaga is not null) as local from candidatura
             where titular=? order by empresa,cargo,id
             """).param(id).query(Item.class).list()).orElseGet(List::of);
         return new Dados(conta.getEmail(), titular.isPresent(), vagas, csrf.getToken());

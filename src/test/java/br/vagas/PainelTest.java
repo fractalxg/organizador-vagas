@@ -11,6 +11,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -40,5 +41,25 @@ class PainelTest {
             .andExpect(jsonPath("$.vinculada").value(false)).andExpect(jsonPath("$.vagas").isEmpty());
         api.perform(post("/logout").with(oidcLogin())).andExpect(status().isForbidden());
         api.perform(get("/api/v1/candidaturas").with(oidcLogin())).andExpect(status().isForbidden());
+    }
+    @Test void cadastro() throws Exception {
+        db.update("insert into conta_google values('g2','web3')");
+        var user=oidcLogin().idToken(t -> t.subject("g2"));
+        String url="/painel/vagas";
+        String dados="{\"empresa\":\"ABC\",\"cargo\":\"Java\"}";
+        api.perform(post(url).with(user).contentType("application/json").content(dados))
+            .andExpect(status().isForbidden());
+        api.perform(post(url).with(user).with(csrf()).contentType("application/json").content(dados))
+            .andExpect(status().isCreated());
+        api.perform(post(url).with(user).with(csrf()).contentType("application/json").content(dados.toLowerCase()))
+            .andExpect(status().isConflict());
+        String vaga=url+"/"+db.queryForObject("select id from candidatura where titular='web3'",UUID.class);
+        for(int esperado:new int[]{204,409})
+            api.perform(post(vaga+"/confirmacao").with(user).with(csrf()).contentType("application/json")
+                .content("{\"versao\":0}")).andExpect(status().is(esperado));
+        api.perform(get(vaga+"/historico").with(user)).andExpect(jsonPath("$[0].codigo").value("E08"))
+            .andExpect(jsonPath("$.length()").value(1));
+        api.perform(get(vaga+"/historico").with(oidcLogin().idToken(t -> t.subject("outra"))))
+            .andExpect(jsonPath("$").isEmpty());
     }
 }
