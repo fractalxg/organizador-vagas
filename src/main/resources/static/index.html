@@ -63,7 +63,7 @@ summary{padding:8px 0}dialog details+details{border-top:1px solid var(--line)}
 <button class="primary">Salvar vaga</button></form>
 <p role="alert" id="feedback"></p></dialog><div id="info" role="status">Carregando…</div>
 <div id="cards"></div>
-<button id="showAnalytics" aria-controls="analytics" aria-expanded="false" style="margin-top:16px" hidden>Análises e prazos</button>
+<button hidden id="sync">Google Sheets</button> <button id="showAnalytics" aria-controls="analytics" aria-expanded="false" style="margin-top:16px" hidden>Análises e prazos</button>
 <p id="analyticsError" role="status"></p>
 <div id="analytics" hidden>
 <article><h2>Resultados das inscrições</h2><b id="rate"></b><div id="steps"></div>
@@ -146,7 +146,9 @@ async function start(){
   }else{
    if(!response.ok)throw Error();
    const d=await response.json();data=d.vagas;$('showAnalytics').hidden=!d.vinculada;csrf=d.csrf;$('newJob').hidden=!d.vinculada;
-   $('info').textContent=(d.email||'Conta Google')+(d.vinculada?' · Sem sincronização com o Google Sheets':' · Conta ainda sem vínculo com uma base');
+   $('sync').hidden=d.email!=='Base local';
+   if(!$('sync').hidden&&location.search==='?sheets=ok')$('sync').click();
+   $('info').textContent=(d.email||'Conta Google')+(d.vinculada?(d.email==='Base local'?' · Sincronização manual':' · Sem sincronização'):' · Conta ainda sem vínculo com uma base');
    document.querySelector('nav form').hidden=false;document.querySelector('[name=_csrf]').value=d.csrf;
   }
  }catch{$('info').textContent='Falha ao carregar a sessão. Recarregue a página.'}
@@ -377,6 +379,81 @@ $('showAnalytics').onclick=async()=>{
   if(!r.ok)throw Error();
   analytics(await r.json());$('analyticsError').textContent='';
  }catch{$('analyticsError').textContent='Erro ao consultar indicadores. Atualize a página.'}
+};
+async function sheets(path,body){
+ const options={cache:'no-store',redirect:'error'};
+ if(body)Object.assign(options,{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-TOKEN':csrf},body:JSON.stringify(body)});
+ const res=await fetch('/painel/sheets/'+path,options);
+ if(!res.ok)throw Error(({401:'Autorização vencida. Reconecte sua conta.',409:'A prévia venceu ou os dados mudaram. Gere outra prévia.',422:'Confira os cabeçalhos, IDs e códigos da planilha.'})[res.status]||'Não foi possível concluir. Confira o acesso e gere outra prévia antes de tentar novamente.');
+ return res.json();
+}
+function review(box,p){
+ const selected=new Set();
+ const labels=['Empresa','Cargo','Criação','Inscrição','Data de inscrição','Retorno','Data do retorno','Entrevista','Data da entrevista','Aprovação','Data da aprovação','Link','Notas','ID','Disponibilidade','Processo','Atualização','Fonte','Evidência','Prazo','Próxima ação','Descrição'];
+ const types={enviar:'PC → Google',receber:'Google → PC',conflito:'Conflito · bloqueado',conciliar:'Confirmar dados idênticos'};
+ const destination=add(box,'a','Conferir planilha no Google','download');
+ destination.href='https://docs.google.com/spreadsheets/d/'+encodeURIComponent(p.alvo)+'/edit';
+ destination.target='_blank';destination.rel='noopener noreferrer';
+ add(box,'p',p.itens.length?'Prévia válida por 5 minutos. Evite editar a planilha durante a confirmação. Anexos e correções de texto ficam no PC.':'Não há diferenças.');
+ const submit=add(box,'button','Aplicar seleção','primary');submit.disabled=true;submit.hidden=!p.itens.length;
+ for(const m of p.itens){
+  const card=add(box,'article','');
+  const r=(m.pc||m.google).vaga;
+  add(card,'small',types[m.direcao]+' · '+m.chave);
+  add(card,'p',r[0]+' · '+r[1]);
+  const diff=add(card,'details','');add(diff,'summary','Comparar PC e Google');
+  for(let i=0;i<labels.length;i++){
+   const a=m.pc?.vaga[i]||'',b=m.google?.vaga[i]||'';
+   if(a!==b){add(diff,'b',labels[i]);add(diff,'p','PC · '+(a||'—')+'\nGoogle · '+(b||'—'))}
+  }
+  for(const [side,other,name] of [[m.pc,m.google,'PC'],[m.google,m.pc,'Google']]){
+   for(const e of side?.eventos||[]){
+    if(!other?.eventos.some(x=>JSON.stringify(x)===JSON.stringify(e))){
+     add(diff,'b','Evento · '+name);add(diff,'p',e.join(' · '));
+    }
+   }
+  }
+  if(m.direcao==='conflito')continue;
+  const choice=add(card,'label','Selecionar');
+  const check=add(choice,'input','');check.type='checkbox';check.style.width='auto';
+  check.onchange=()=>{
+   if(check.checked)selected.add(m.chave);else selected.delete(m.chave);
+   submit.disabled=!selected.size;submit.textContent='Aplicar seleção ('+selected.size+')';
+  };
+ }
+ submit.onclick=async()=>{
+  const sent=p.itens.filter(m=>selected.has(m.chave)&&m.direcao==='enviar').length;
+  if(!confirm('Enviar '+sent+' vaga(s) ao Google Sheets e aplicar '+(selected.size-sent)+' atualização(ões) no PC?'))return;
+  submit.disabled=true;
+  try{
+   const result=await sheets('aplicar',{numero:p.numero,selecionados:[...selected]});
+   alert(result.aplicados+' registro(s) processado(s).');location.replace('/');
+  }catch(e){box.replaceChildren();add(box,'p',e.message)}
+ };
+}
+$('sync').onclick=async()=>{
+ ++request;
+ modal('Google Sheets',false);
+ const box=$('detail');
+ try{
+  const state=await sheets('estado');
+  if(!state.alvo){
+   add(box,'p','Configure o cliente OAuth para computador em .trilha/google.json e o ID da planilha em .trilha/planilha.txt no seu perfil do Windows. Não compartilhe as credenciais.');
+   return;
+  }
+  add(box,'p','A sincronização é manual. Nenhum envio acontece sem revisão.');
+  if(state.conectado){
+   const preview=add(box,'button','Gerar prévia','primary');
+   preview.onclick=async()=>{
+    preview.disabled=true;
+    try{const p=await sheets('previa',{});if(!box.isConnected||!box.contains(preview))return;box.replaceChildren();review(box,p)}
+    catch(e){$('feedback').textContent=e.message;preview.disabled=false}
+   };
+  }
+  add(box,'button',state.conectado?'Reconectar':'Conectar Google').onclick=async()=>{
+   try{location.assign((await sheets('conectar',{})).url)}catch(e){$('feedback').textContent=e.message}
+  };
+ }catch(e){$('feedback').textContent=e.message}
 };
 start();
 </script></html>

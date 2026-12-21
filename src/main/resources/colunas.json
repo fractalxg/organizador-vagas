@@ -1,0 +1,40 @@
+[
+  [
+    "Empresa",
+    "Vaga",
+    "Data de Criação",
+    "Candidatura Realizada",
+    "Data Candidatura",
+    "Houve Retorno",
+    "Data Retorno",
+    "Entrevista",
+    "Data Entrevista",
+    "Aprovação",
+    "Data Aprovação",
+    "Link da Vaga",
+    "Observações",
+    "ID vaga",
+    "Código disponibilidade",
+    "Código processo",
+    "Última atualização",
+    "Fonte atualização",
+    "Evidência",
+    "Prazo",
+    "Próxima ação",
+    "Descrição da vaga"
+  ],
+  [
+    "ID vaga",
+    "Data evento",
+    "Código evento",
+    "Descrição",
+    "Fonte",
+    "Evidência",
+    "Prazo",
+    "Conclusão",
+    "ID evento",
+    "Situação evento",
+    "Auditoria JSON",
+    "Próxima ação"
+  ]
+]

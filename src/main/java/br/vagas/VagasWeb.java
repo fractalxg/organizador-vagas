@@ -51,9 +51,9 @@ class VagasWeb {
             throw new ResponseStatusException(CONFLICT);
         UUID id = UUID.randomUUID();
         db.sql("""
-            insert into candidatura(id,titular,id_vaga,empresa,cargo,disponibilidade,status,inscrito)
-            values(?,?,?,?,?,'V00','C00',false)
-            """).params(id,dono,id.toString(),vaga.empresa().strip(),vaga.cargo().strip()).update();
+            insert into candidatura(id,titular,id_vaga,empresa,cargo,disponibilidade,status,inscrito,criada_local)
+            values(?,?,?,?,?,'V00','C00',false,?)
+            """).params(id,dono,id.toString(),vaga.empresa().strip(),vaga.cargo().strip(),Instant.now().toString()).update();
         return id;
     }
 

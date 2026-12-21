@@ -14,3 +14,4 @@ painel.html
 __pycache__/
 .venv/
 carga.json
+google.json
