@@ -10,6 +10,15 @@ jobs:
   backend:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: teste
+          POSTGRES_USER: sa
+          POSTGRES_PASSWORD: local_ci
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U sa -d teste" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,3 +29,7 @@ jobs:
           java-version: '21'
           cache: maven
       - run: mvn -B -ntp test
+      - run: mvn -B -ntp test
+        env:
+          TEST_DB: jdbc:postgresql://localhost:5432/teste
+          TEST_PASSWORD: local_ci

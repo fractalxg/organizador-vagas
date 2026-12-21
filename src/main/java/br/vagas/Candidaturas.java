@@ -44,7 +44,11 @@ class Candidaturas {
     Processos processos(@AuthenticationPrincipal Jwt jwt) {
         long ativos=0, encerrados=0, reprovados=0, acompanhamento=0;
         long semInscricao=0, propostas=0, desistencias=0, indefinidos=0;
-        for (Grupo grupo : resumo(jwt)) {
+        var grupos = db.sql("""
+            select case when inscrito = false then 'C00' else status end as status, count(*) as quantidade
+            from candidatura where titular=? group by inscrito, status
+            """).param(jwt.getSubject()).query(Grupo.class).list();
+        for (Grupo grupo : grupos) {
             long n = grupo.quantidade();
             switch (grupo.status()) {
                 case "C01", "C02", "C03", "C04", "C05", "C11" -> ativos += n;
