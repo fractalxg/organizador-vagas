@@ -1,0 +1,180 @@
+{
+ "headers": [
+  [
+   "Empresa",
+   "Vaga",
+   "Data de Criação",
+   "Candidatura Realizada",
+   "Data Candidatura",
+   "Houve Retorno",
+   "Data Retorno",
+   "Entrevista",
+   "Data Entrevista",
+   "Aprovação",
+   "Data Aprovação",
+   "Link da Vaga",
+   "Observações",
+   "ID vaga",
+   "Código disponibilidade",
+   "Código processo",
+   "Última atualização",
+   "Fonte atualização",
+   "Evidência",
+   "Prazo",
+   "Próxima ação",
+   "Descrição da vaga"
+  ],
+  [
+   "ID vaga",
+   "Data evento",
+   "Código evento",
+   "Descrição",
+   "Fonte",
+   "Evidência",
+   "Prazo",
+   "Conclusão",
+   "ID evento",
+   "Situação evento",
+   "Auditoria JSON",
+   "Próxima ação"
+  ],
+  [
+   "Código",
+   "Dimensão",
+   "Descrição",
+   "Regra"
+  ]
+ ],
+ "codes": [
+  [
+   "V00",
+   "Disponibilidade",
+   "Não verificada"
+  ],
+  [
+   "V01",
+   "Disponibilidade",
+   "Aberta"
+  ],
+  [
+   "V02",
+   "Disponibilidade",
+   "Encerrada"
+  ],
+  [
+   "C00",
+   "Processo",
+   "Não inscrito"
+  ],
+  [
+   "C01",
+   "Processo",
+   "Aguardando retorno"
+  ],
+  [
+   "C02",
+   "Processo",
+   "Em análise"
+  ],
+  [
+   "C03",
+   "Processo",
+   "Etapa a conferir"
+  ],
+  [
+   "C04",
+   "Processo",
+   "Etapa concluída"
+  ],
+  [
+   "C05",
+   "Processo",
+   "Entrevista"
+  ],
+  [
+   "C06",
+   "Processo",
+   "Aprovado/proposta"
+  ],
+  [
+   "C07",
+   "Processo",
+   "Reprovado"
+  ],
+  [
+   "C08",
+   "Processo",
+   "Desistência"
+  ],
+  [
+   "C09",
+   "Processo",
+   "Desconhecido"
+  ],
+  [
+   "E01",
+   "Evento",
+   "Confirmação automática"
+  ],
+  [
+   "E02",
+   "Evento",
+   "Etapa desbloqueada"
+  ],
+  [
+   "E03",
+   "Evento",
+   "Etapa concluída"
+  ],
+  [
+   "E04",
+   "Evento",
+   "Entrevista"
+  ],
+  [
+   "E05",
+   "Evento",
+   "Aprovação/proposta"
+  ],
+  [
+   "E06",
+   "Evento",
+   "Reprovação"
+  ],
+  [
+   "E07",
+   "Evento",
+   "Vaga encerrada"
+  ],
+  [
+   "E08",
+   "Evento",
+   "Atualização manual"
+  ],
+  [
+   "E09",
+   "Evento",
+   "Solicitação de informação"
+  ],
+  [
+   "E10",
+   "Evento",
+   "Mudança de status"
+  ],
+  [
+   "C10",
+   "Processo",
+   "Processo encerrado pela empresa"
+  ],
+  [
+   "C11",
+   "Processo",
+   "Entrevista concluída, aguardando avaliação"
+  ],
+  [
+   "C12",
+   "Processo",
+   "Aguardando possível reaproveitamento em outra vaga"
+  ]
+ ]
+}

@@ -1,0 +1,15 @@
+target/
+.idea/
+*.iml
+.env*
+*.xlsx
+*.csv
+*.zip
+*.pem
+*.key
+*credentials*.json
+*secret*.json
+application-local.*
+painel.html
+__pycache__/
+.venv/

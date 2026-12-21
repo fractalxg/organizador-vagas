@@ -1,0 +1,27 @@
+package br.vagas;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.context.annotation.Bean;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.web.SecurityFilterChain;
+
+@SpringBootApplication
+public class Aplicacao {
+    public static void main(String[] args) {
+        SpringApplication.run(Aplicacao.class, args);
+    }
+
+    @Bean
+    SecurityFilterChain api(HttpSecurity http) throws Exception {
+        return http.csrf(c -> c.disable())
+            .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .oauth2ResourceServer(o -> o.jwt(j -> {}))
+            .authorizeHttpRequests(a -> a
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/analises/resumo", "/api/v1/analises/processos").hasAuthority("SCOPE_analises:ler")
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/candidaturas").hasAuthority("SCOPE_vagas:ler")
+                .requestMatchers(org.springframework.http.HttpMethod.PATCH, "/api/v1/candidaturas/*").hasAuthority("SCOPE_vagas:editar")
+                .anyRequest().denyAll()).build();
+    }
+}

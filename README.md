@@ -1,0 +1,55 @@
+# Candidaturas pessoais
+
+Base de estudo em Java 21, Spring Boot MVC, Spring Security, JDBC e Flyway.
+Com Maven 3.9 e JDK 21, execute `mvn test`. O teste roda com H2, Flyway e um decodificador JWT simulado.
+
+## Configuração para desenvolvimento
+
+Use um banco PostgreSQL vazio de desenvolvimento, por exemplo uma branch isolada no Neon.
+Defina no ambiente do processo (mantenha segredos fora do Git):
+
+- DB_URL no formato jdbc:postgresql://HOST/BANCO?sslmode=verify-full
+- DB_USER e DB_PASSWORD do banco. Use conexão direta para a migração Flyway executada ao iniciar.
+- JWT_ISSUER com a URL do emissor OIDC que publica chaves e emite access tokens JWT para a API.
+- JWT_AUDIENCE com o identificador da API configurado no emissor.
+
+Execute `mvn spring-boot:run`. O banco começa vazio. Para teste manual em desenvolvimento, substitua SUB pelo identificador do usuário de teste:
+
+```sql
+insert into candidatura(id,titular,empresa,cargo,status)
+values(gen_random_uuid(),'SUB','Exemplo','Dev','C01');
+```
+
+## Contrato Android
+
+Envie Authorization: Bearer TOKEN. Planeje Authorization Code com PKCE e navegador do sistema.
+O provedor deve atribuir um sub estável por usuário no mesmo emissor entre clientes e restringir escopos por cliente. O login Google pode ser federado pelo provedor. Não use ID tokens como tokens da API.
+
+| Método e caminho | Escopo | Retorno |
+|---|---|---|
+| GET /api/v1/candidaturas | vagas:ler | lista com id, empresa, cargo, status e versao |
+| GET /api/v1/analises/resumo | analises:ler | lista de status e quantidade |
+| PATCH /api/v1/candidaturas/{id} | vagas:editar | 204 |
+
+Envie JSON `{"status":"C05","versao":0}` com a versão lida. A versão aumenta em um. Em 409 recarregue a lista e confirme a edição. O mesmo erro cobre IDs inacessíveis. Não há cadastro nem exclusão.
+
+## Integrações pendentes
+
+1. Validar campos, status e gatilhos do script. Adicionar UUID estável por candidatura e testar em cópia. Enquanto o Sheets controlar gravações, não liberar PATCH em produção.
+2. Importar por titular e UUID, comparar totais e reconciliar alterações. Antes de ativar edições, direcionar o cadastro legado a um serviço autenticado no backend e manter a planilha como projeção. Evitar duas fontes independentes de escrita.
+3. Para Muse, implementar no Spring AI um servidor MCP remoto com ferramenta resumo_candidaturas, via HTTPS e Streamable HTTP se suportado pelo cliente. Validar OAuth delegado, audiência e escopo analises:ler. Nunca aceitar titular como argumento da ferramenta. Confirmar descoberta, tools/list e tools/call no cliente real.
+4. Antes de publicar, testar com PostgreSQL e emissor reais, limitar acesso inicial à conta pessoal no provedor e verificar isolamento com duas contas.
+
+## Planilha do Drive
+O modelo de referência é candidatura_vagas. A API usa status C00 a C12 e disponibilidade V00 a V02. A V2 prepara a chave legada por conta e a tabela de eventos. O PATCH ainda não cria eventos nem sincroniza com Sheets. Não habilite edição sobre dados reais nesta fase.
+
+Para gerar um painel agregado offline com uma exportação XLSX, use Python 3 em ambiente virtual, execute `pip install -r tools/requirements.txt` e `python tools/painel.py arquivo.xlsx`. Abra painel.html. O comando substitui o painel anterior. As três abas precisam manter os nomes e a ordem das colunas. O painel conta todos os eventos, inclusive eventuais inativos. Não importa dados para o banco.
+
+## GET /api/v1/analises/processos
+Exige analises:ler. Classificação do status atual por titular. Consideramos ativos C01 a C05 e C11. C00 fica fora das taxas. C06 agrupa proposta e aprovação. C07 indica reprovação, C08 desistência, C10 encerramento pela empresa e C12 acompanhamento separado. C09 e códigos desconhecidos ficam indefinidos. V02 não altera a classificação. A API não deduz avanço por E01 nem calcula taxas históricas. A classificação ainda precisa ser comparada com o Apps Script.
+
+## Fluxo Git
+Crie uma branch de trabalho a partir de develop com `git switch -c feature/nome develop`.
+Abra um pull request para develop. Para liberar uma versão, abra outro de develop para main e use merge commit. Incorpore correções urgentes de main em develop.
+O GitHub Actions executa os testes em pushes e pull requests nas duas branches. Após a primeira execução, se o plano permitir, proteja main exigindo pull request e o check backend, sem exigir aprovação de terceiros para trabalho individual. Bloqueie force push e exclusão.
+O deploy é independente. Reserve bancos e credenciais separados para desenvolvimento e produção.
