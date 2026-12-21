@@ -139,6 +139,16 @@ class PainelTest {
             .andExpect(jsonPath("$.resultados.length()").value(1)).andExpect(jsonPath("$.resultados[0].retorno").value(false))
             .andExpect(jsonPath("$.tecnologias.Kotlin").value(1)).andExpect(jsonPath("$.tecnologias.Java").doesNotExist())
             .andExpect(jsonPath("$.meses['2026-02']").value(1)).andExpect(jsonPath("$.agenda[0].acao").value("Ligar"));
+        db.update("""
+            insert into evento(titular,id_evento,id_vaga,codigo,dados_origem)
+            values('web7','3','A','E04','["","15/02/2026","E04"]'),
+            ('web7','4','A','E02','["","13/02/2026","E02"]')
+            """);
+        api.perform(get("/painel/analises").with(user))
+            .andExpect(jsonPath("$.resultados[0].primeiraResposta").value("2026-02-13"));
+        db.update("update candidatura set arquivada=true where titular='web7'");
+        api.perform(get("/painel/analises").with(user))
+            .andExpect(jsonPath("$.resultados").isEmpty()).andExpect(jsonPath("$.agenda").isEmpty());
         api.perform(get("/painel/analises").with(oidcLogin().idToken(t->t.subject("outro"))))
             .andExpect(jsonPath("$.inscritas").value(0)).andExpect(jsonPath("$.agenda").isEmpty()).andExpect(jsonPath("$.resultados").isEmpty());
     }

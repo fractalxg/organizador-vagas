@@ -43,8 +43,8 @@ class Painel {
             .param(conta.getName()).query(String.class).optional();
         var vagas = titular.map(id -> db.sql("""
             select id,versao,empresa,cargo,status,disponibilidade,inscrito,(dados_origem is null and id_vaga is not null) as local from candidatura
-            where titular=? order by empresa,cargo,id
+            where titular=? and not arquivada order by empresa,cargo,id
             """).param(id).query(Item.class).list()).orElseGet(List::of);
-        return new Dados(conta.getPrincipal() instanceof OidcUser oidc ? oidc.getEmail() : "Base local", titular.isPresent(), vagas, csrf.getToken());
+        return new Dados(!"local".equals(conta.getName()) && conta.getPrincipal() instanceof OidcUser oidc ? oidc.getEmail() : "Base local", titular.isPresent(), vagas, csrf.getToken());
     }
 }

@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 @ActiveProfiles("desktop")
-@SpringBootTest(properties={"spring.datasource.url=jdbc:h2:mem:sync;MODE=PostgreSQL"})
+@SpringBootTest(properties={"trilha.offline=true","spring.datasource.url=jdbc:h2:mem:sync;MODE=PostgreSQL"})
 class SincroniaTest {
     @Autowired JdbcClient db;
     @Autowired Sincronia sync;
@@ -73,6 +73,19 @@ class SincroniaTest {
         verify(sheets).enviar(session,"teste",List.of(Map.of("range","'Página1'!B2","values",List.of(List.of("Outro")))));
         assertThrows(ResponseStatusException.class,()->sync.aplicar(session,envio));
     }
+    @Test @org.springframework.transaction.annotation.Transactional
+    void lixeiraPausaEnvioERecebimento() throws Exception {
+        when(sheets.alvo()).thenReturn("teste");
+        when(sheets.ler(null,"teste")).thenReturn(new Importacoes.Lote(List.of(linha("A")),List.of()));
+        sync.automatico();
+        db.sql("update candidatura set arquivada=true,cargo='Outro'").update();
+        assertEquals(0,sync.automatico());
+        verify(sheets,never()).enviar(isNull(),anyString(),any());
+        db.sql("update candidatura set arquivada=false").update();
+        sync.automatico();
+        verify(sheets).enviar(isNull(),anyString(),any());
+    }
+
     @Test void falhaNoBackupImpedeImportacao() throws Exception {
         var lote=new Importacoes.Lote(List.of(linha("A")),List.of());
         when(sheets.alvo()).thenReturn("teste");

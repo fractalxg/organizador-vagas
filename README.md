@@ -119,3 +119,13 @@ A versão usa Página1 A:V e Histórico A:L, cabeçalhos fixos e IDs estáveis. 
 ## 0.7.0 · Dashboard e atualização no desktop
 
 Abra o atalho na raiz do repositório. O Spring serve a interface de src/main/resources/static com prioridade sobre o JAR. Após salvar mudanças em HTML, CSS ou JavaScript, pressione F5. Mudanças em Java e na configuração ainda precisam de compilação e reinício. O botão Atualizar solicita uma sincronização quando o modo automático está ativo. O dashboard agrupa as inscrições pela data de candidatura. As taxas usam todas as inscrições do período como denominador. Agenda, tecnologias e série mensal continuam globais.
+
+## 0.8 e 0.9 · Trilha para Windows
+
+A distribuição 0.9.0 inclui as duas etapas. Em %USERPROFILE%\.trilha, salve o cliente OAuth desktop em google.json e o e-mail do proprietário em titular.txt (UTF-8 sem BOM). O login OpenID Connect exige e-mail verificado, compara o endereço autorizado e vincula a sessão à base local. Use http://127.0.0.1:8080/ para preservar o cookie de sessão. A autorização da planilha continua independente. Não compartilhe a conta Windows nem seus arquivos. Em emergência, com o servidor parado, execute Iniciar-Trilha.cmd offline para acesso por senha efêmera no terminal. Esse modo usa login local e não desliga a sincronização Google.
+
+Execute Instalar-Inicio.ps1 para criar o atalho Trilha em shell:startup. Remova esse atalho para desabilitar o início automático. O servidor usa javaw e registra a inicialização em .trilha/trilha.log. O atalho da área de trabalho também abre o navegador. Use Configurações e lixeira para encerrar o servidor. Sair encerra somente a sessão.
+
+A lixeira pausa a sincronização individual, mantém o histórico e preserva o registro remoto. Restaurar libera a sincronização. Compromissos e metas são locais. O ZIP em .trilha/copias é um backup H2 sem criptografia, não inclui credenciais nem configurações externas. Para recuperar, encerre o servidor, guarde o banco atual separado e extraia vagas.mv.db na pasta .trilha. Pause a sincronização antes de recuperar dados antigos e revise diferenças antes de reativar.
+
+No dashboard, os indicadores do topo seguem o mês escolhido. As demais análises usam todas as vagas ativas fora da lixeira. A média em dias corridos usa o primeiro retorno datado (planilha ou eventos E02, E04, E05, E06 e E09) com datas válidas desde a inscrição até hoje. O calendário soma prazos e compromissos manuais. Os limites de espera são cumulativos. O ranking mostra a amostra por empresa. A meta inicial de 5 inscrições por semana pode ser alterada.

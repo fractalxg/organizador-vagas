@@ -61,6 +61,27 @@ summary{padding:8px 0}dialog details+details{border-top:1px solid var(--line)}
 #drill{display:grid;gap:6px;max-height:225px;overflow:auto}
 #drill button{text-align:left;background:#ffffff12;color:white;border:none;padding:10px}
 #drill button:hover{outline-offset:-2px}
+
+body:not(.dark){--bg:#f1f5f6;--accent:#116b61;--tint:#dcf6ef;--ink:#152c40;--soft:#536877}
+header{background:#102639;border-bottom:3px solid #62d5b4}
+nav button{background:#233e50}
+#cards button:first-child,.primary{background:#10695f;border-color:#10695f}
+#cards button,section,#analytics article{box-shadow:0 5px 16px #17374d08}
+#performance{background:linear-gradient(112deg,#11273b,#155955)}
+#target strong,#response strong{color:var(--accent)}
+#gridDays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;gap:5px;margin:10px 0 16px}
+#gridDays button{padding:9px 0;font-variant-numeric:tabular-nums}
+#gridDays span{color:var(--accent)}
+.company{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.company b{white-space:nowrap;color:var(--accent)}
+#companies,#waiting{max-height:260px;overflow:auto}
+#day,#age{width:auto;max-width:100%}
+#steps .metric{grid-template-columns:minmax(105px,1fr) 1.35fr 30px}
+#steps progress{appearance:none;height:18px;background:var(--bg);border:none;border-radius:5px;overflow:hidden}
+#steps progress::-webkit-progress-bar{background:var(--bg)}
+#steps progress::-webkit-progress-value{background:linear-gradient(90deg,#138579,#62d5b4)}
+#analytics h2{margin-bottom:8px}
+#settings{margin-top:10px}
 </style>
 <header><nav><div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="#b7f8d5" d="M1 26V16H8V26ZM12 26V9H19V26ZM23 26V2H30V26Z"/></svg>Trilha</div>
 <button id="theme">Tema escuro</button><a id="login" href="/oauth2/authorization/google" hidden>Entrar com Google</a>
@@ -75,14 +96,18 @@ summary{padding:8px 0}dialog details+details{border-top:1px solid var(--line)}
 <p role="alert" id="feedback"></p></dialog><div id="info" role="status">Carregando…</div>
 <div id="cards"></div>
 <button hidden id="sync">Google Sheets</button> <button id="showAnalytics" aria-controls="analytics" aria-expanded="false" style="margin-top:16px" hidden>Dashboard analítico</button> <button id="refresh" hidden>Atualizar</button>
-<p id="analyticsError" role="status"></p>
+<button hidden id="settings">Configurações e lixeira</button><p id="analyticsError" role="status"></p>
 <div id="analytics" hidden>
 <article id="performance">
 <div class="row"><h2>Desempenho das candidaturas</h2><select id="period" aria-label="Mês de inscrição"></select></div>
 <small>Escolha um indicador para ver as vagas. As taxas consideram as inscrições do período selecionado.</small>
 <div id="indicators"></div><div id="drill"></div>
 </article>
-<article><h2>Resultados gerais</h2><b id="rate"></b><div id="steps"></div>
+<article><h2>Meta da semana</h2><div id="target"></div><div id="comparisons"></div><small>Períodos atuais até hoje, comparados aos anteriores completos. A semana começa na segunda.</small></article>
+<article><h2>Tempo médio de resposta</h2><div id="response"></div><h2>Retorno por empresa</h2><div id="companies"></div></article>
+<article><div class="row"><h2>Sem retorno</h2><select id="age" aria-label="Espera mínima"><option value="7">7 dias ou mais</option><option value="15">15 dias ou mais</option><option value="30">30 dias ou mais</option></select></div><div id="waiting"></div></article>
+<article><div class="row"><h2>Calendário</h2><input type="date" id="day" aria-label="Dia do calendário"></div><div id="gridDays"></div><div id="appointments"></div><button class="primary" id="addEvent" hidden>＋ Agendar compromisso</button></article>
+<article><h2>Funil de inscrições</h2><b id="rate"></b><div id="steps"></div>
 <small>Retornos incluem marcações do legado, etapas liberadas, pedidos de informação, entrevistas e decisões. Confirmação automática isolada não conta. Uma proposta pode ocorrer sem entrevista registrada.</small></article>
 <article><div class="row"><h2>Agenda de prazos</h2><select id="month" aria-label="Mês dos prazos"></select></div><div id="dates"></div></article>
 <article><h2>Inscrições por mês</h2><div id="months"></div><small id="missing"></small></article>
@@ -165,6 +190,8 @@ async function start(){
    $('sync').hidden=d.email!=='Base local';
    $('refresh').hidden=!d.vinculada;
    if(!$('sync').hidden){
+    $('settings').hidden=false;$('addEvent').hidden=false;
+    central().catch(()=>$('analyticsError').textContent='Configurações indisponíveis.');
     const retorno=location.search==='?sheets=ok';
     if(retorno){history.replaceState(null,'','/');$('sync').click()}
     atualizarSync(retorno);setInterval(()=>atualizarSync(false),5000);
@@ -343,6 +370,7 @@ async function details(v){
   if(n!==request)return;
   ficha(box,v,f);
   eventForm(box,v);
+  if(!$('settings').hidden)acao(box,'Mover para a lixeira',()=>mover(v,true));
   if(!events.length)add(box,'p','Nenhum evento registrado.');
   for(const ev of [...events].reverse()){
    const item=add(box,'article','');
@@ -398,7 +426,137 @@ function desempenho(a){
  }
  periodo.onchange=mostrar;mostrar();
 }
+let preferencias={meta:5,agenda:[],lixeira:[],backups:[]};
+async function central(path='',body){
+ const opt={redirect:'error',cache:'no-store'};
+ if(body)Object.assign(opt,{method:'POST',headers:{'X-CSRF-TOKEN':csrf,'Content-Type':'application/json'},body:JSON.stringify(body)});
+ const r=await fetch('/painel/central'+path,opt);
+ if(!r.ok)throw Error('Não foi possível concluir. Atualize a página e confira os dados.');
+ if(!body)preferencias=await r.json();
+}
+function acao(box,nome,fn,css=''){
+ const btn=add(box,'button',nome,css);btn.type='button';
+ btn.onclick=async()=>{btn.disabled=true;try{await fn()}catch(e){$('feedback').textContent=e.message}finally{btn.disabled=false}};
+ return btn;
+}
+async function mover(v,excluir){
+ if(excluir&&!confirm('Mover para a lixeira local? A linha do Google será preservada e a sincronização desta vaga ficará pausada.'))return;
+ await central('/lixeira/'+v.id+'?versao='+v.versao+'&excluir='+excluir,{});
+ location.reload();
+}
+async function ajustes(){
+ ++request;modal('Configurações e backups',false);
+ const box=$('detail');
+ try{
+  await central();
+  add(box,'p','Trilha 0.9 · Dados armazenados neste computador');
+  const label=add(box,'label','Meta semanal de inscrições');
+  const meta=add(label,'input','');Object.assign(meta,{type:'number',min:1,max:999,value:preferencias.meta,required:true});
+  acao(box,'Salvar meta',async()=>{
+   if(!meta.reportValidity())return;
+   await central('/meta?valor='+meta.value,{});location.reload();
+  },'primary');
+  const lixo=add(box,'article','');
+  add(lixo,'h2','Lixeira · '+preferencias.lixeira.length);
+  add(lixo,'p','Ao restaurar, a vaga volta ao painel e à sincronização.');
+  for(const v of preferencias.lixeira)acao(lixo,'Restaurar · '+v.empresa+' / '+v.cargo,()=>mover(v,false),'deadline');
+  const b=add(box,'article','');add(b,'h2','Cópias locais');
+  add(b,'p','Banco completo, incluindo anexos. Os arquivos ZIP ficam em %USERPROFILE%\\.trilha\\copias e contêm dados pessoais sem criptografia.');
+  acao(b,'Criar backup agora',async()=>{await central('/backup',{});await ajustes();$('feedback').textContent='Backup concluído.'});
+  for(const f of preferencias.backups)add(b,'small',f);
+  acao(box,'Encerrar Trilha neste computador',async()=>{
+   if(!confirm('Encerrar o servidor e pausar a sincronização até a próxima abertura?'))return;
+   await central('/encerrar',{});
+   document.body.replaceChildren();add(document.body,'main','Encerrando o Trilha. Você pode fechar esta aba e usar o atalho para iniciar novamente.');
+  });
+ }catch(e){$('feedback').textContent=e.message}
+}
+$('settings').onclick=ajustes;
+function compromisso(){
+ ++request;modal('Nova entrevista ou compromisso',false);
+ const box=$('detail');
+ const titulo=add(add(box,'label','Título'),'input','');
+ Object.assign(titulo,{required:true,maxLength:160,placeholder:'Entrevista técnica · Empresa'});
+ const inicio=add(add(box,'label','Data e hora local'),'input','');
+ Object.assign(inicio,{required:true,type:'datetime-local'});
+ inicio.value=$('day').value+'T09:00';
+ add(box,'p','Este compromisso fica somente no calendário local.');
+ acao(box,'Adicionar ao calendário',async()=>{
+  if(!titulo.reportValidity()||!inicio.reportValidity())return;
+  await central('/agenda',{titulo:titulo.value,inicio:inicio.value});
+  await central();$('day').value=inicio.value.slice(0,10);$('modal').close();calendario();
+ },'primary');
+}
+const isoDia=d=>d.toISOString().slice(0,10);
+const hoje=()=>isoDia(new Date(Date.now()-new Date().getTimezoneOffset()*60000));
+const diaMs=86400000;
+let prazos=[];
+function calendario(){
+ const dia=$('day').value||hoje(),mes=dia.slice(0,7),grade=$('gridDays'),lista=$('appointments');
+ grade.replaceChildren();lista.replaceChildren();
+ const inicio=new Date(mes+'-01T00:00Z');
+ const itens=[...preferencias.agenda,...prazos].sort((a,b)=>a.inicio.localeCompare(b.inicio));
+ for(const d of ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'])add(grade,'small',d);
+ for(let i=0;i<(inicio.getUTCDay()+6)%7;i++)add(grade,'span','');
+ for(let t=+inicio;isoDia(new Date(t)).startsWith(mes);t+=diaMs){
+  const key=isoDia(new Date(t)),n=itens.filter(x=>x.inicio.startsWith(key)).length;
+  const b=add(grade,'button',Number(key.slice(-2)),key===dia?'active':'');
+  if(n)add(b,'span',' •');
+  b.setAttribute('aria-label',key+' · '+n+' compromissos');
+  b.onclick=()=>{$('day').value=key;calendario()};
+ }
+ for(const x of itens.filter(x=>x.inicio.startsWith(dia))){
+  if(x.vaga){add(lista,'button',x.titulo,'deadline').onclick=()=>details(x.vaga);continue}
+  const row=add(lista,'div','','row');add(row,'p',x.inicio.slice(11)+' · '+x.titulo);
+  const b=add(row,'button','Remover');
+  b.onclick=async()=>{
+   if(!confirm('Remover este compromisso local?'))return;
+   try{await central('/agenda/'+x.id,{});await central();calendario()}catch(e){$('analyticsError').textContent=e.message}
+  };
+ }
+ if(!lista.childElementCount)add(lista,'p','Sem compromissos neste dia.');
+}
+$('day').value=hoje();$('day').onchange=calendario;$('addEvent').onclick=compromisso;
+function insights(a){
+ const todos=a.resultados||[],agora=Date.parse(hoje()),segunda=agora-((new Date(agora).getUTCDay()+6)%7)*diaMs;
+ const inicioMes=Date.parse(hoje().slice(0,7)+'-01'),anterior=new Date(inicioMes);anterior.setUTCMonth(anterior.getUTCMonth()-1);
+ const contar=(ini,fim)=>todos.filter(r=>r.dia&&Date.parse(r.dia)>=ini&&Date.parse(r.dia)<fim).length;
+ const semana=contar(segunda,agora+diaMs);
+ const meta=$('target');meta.replaceChildren();
+ add(meta,'strong',semana+' / '+preferencias.meta);
+ const progress=add(meta,'progress','');progress.max=preferencias.meta;progress.value=semana;progress.setAttribute('aria-label','Meta semanal');
+ add(meta,'p',semana>=preferencias.meta?'Meta atingida!':'Faltam '+(preferencias.meta-semana)+' inscrições até domingo.');
+ plot('comparisons',[['Semana atual',semana],['Semana anterior',contar(segunda-7*diaMs,segunda)],['Mês atual',contar(inicioMes,agora+diaMs)],['Mês anterior',contar(+anterior,inicioMes)]],Math.max(1,contar(inicioMes,agora+diaMs),contar(+anterior,inicioMes),semana,contar(segunda-7*diaMs,segunda)));
+ const porId=new Map(data.map(v=>[v.id,v]));
+ const tempos=[],empresas=new Map();
+ for(const r of todos){
+  const v=porId.get(r.id);if(!v)continue;
+  const k=v.empresa.trim().toLocaleLowerCase('pt-BR');
+  if(!empresas.has(k))empresas.set(k,{nome:v.empresa,n:0,sim:0});
+  const e=empresas.get(k);e.n++;if(r.retorno)e.sim++;
+  if(r.dia&&r.primeiraResposta&&r.primeiraResposta>=r.dia&&r.primeiraResposta<=hoje())tempos.push((Date.parse(r.primeiraResposta)-Date.parse(r.dia))/diaMs);
+ }
+ const tempo=$('response');tempo.replaceChildren();
+ add(tempo,'strong',tempos.length?(tempos.reduce((s,n)=>s+n,0)/tempos.length).toLocaleString('pt-BR',{maximumFractionDigits:1})+' dias':'—');
+ add(tempo,'p','Até o primeiro retorno · '+tempos.length+' de '+a.retornos+' retornos com datas válidas.');
+ const ranking=$('companies');ranking.replaceChildren();
+ for(const e of [...empresas.values()].sort((x,y)=>y.sim/y.n-x.sim/x.n||y.n-x.n)){
+  const row=add(ranking,'div','','company');add(row,'span',e.nome);add(row,'b',e.sim+'/'+e.n+' · '+Math.round(100*e.sim/e.n)+'%');
+ }
+ if(!empresas.size)add(ranking,'p','Sem inscrições.');
+ function pendentes(){
+  const box=$('waiting');box.replaceChildren();
+  for(const r of todos.filter(r=>!r.retorno&&r.dia&&agora-Date.parse(r.dia)>=Number($('age').value)*diaMs).sort((x,y)=>x.dia.localeCompare(y.dia))){
+   const v=porId.get(r.id);if(v)add(box,'button',(agora-Date.parse(r.dia))/diaMs+' dias · '+v.empresa+' / '+v.cargo,'deadline').onclick=()=>details(v);
+  }
+  if(!box.childElementCount)add(box,'p','Nenhuma inscrição com data válida neste intervalo.');
+ }
+ $('age').onchange=pendentes;pendentes();
+ prazos=a.agenda.filter(x=>porId.has(x.id)).map(x=>({inicio:x.dia,titulo:porId.get(x.id).empresa+' · '+(x.acao||'Prazo'),vaga:porId.get(x.id)}));
+ calendario();
+}
 function analytics(a){
+ insights(a);
  desempenho(a);
  const steps=[['Inscrições',a.inscritas],['Retornos',a.retornos],['Entrevistas',a.entrevistas],['Propostas ou aprovações',a.propostas]];
  plot('steps',steps,a.inscritas);
@@ -432,6 +590,7 @@ $('showAnalytics').onclick=async()=>{
  if(panel.hidden)return;
  $('analyticsError').textContent='Carregando…';
  try{
+  if(!$('settings').hidden)await central();
   const r=await fetch('/painel/analises',{cache:'no-store',redirect:'error'});
   if(!r.ok)throw Error();
   analytics(await r.json());$('analyticsError').textContent='';

@@ -1,5 +1,13 @@
 package br.vagas;
 
+import java.nio.file.*;
+import org.springframework.security.config.oauth2.client.CommonOAuth2Provider;
+import org.springframework.security.oauth2.client.registration.*;
+import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
+import org.springframework.security.oauth2.core.*;
+import org.springframework.security.oauth2.core.oidc.user.*;
+import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import java.security.SecureRandom;
 import java.util.HexFormat;
 import org.springframework.boot.ApplicationRunner;
@@ -15,6 +23,37 @@ import org.springframework.security.web.SecurityFilterChain;
 @Profile("desktop")
 class Desktop {
     @Bean
+    @ConditionalOnProperty(name="trilha.offline",havingValue="false",matchIfMissing=true)
+    SecurityFilterChain googleLocal(HttpSecurity http,com.fasterxml.jackson.databind.ObjectMapper json) throws Exception {
+        Path dir=Path.of(System.getProperty("user.home"),".trilha");
+        String titular=Files.readString(dir.resolve("titular.txt")).strip();
+        var c=json.readTree(dir.resolve("google.json").toFile()).path("installed");
+        if(!titular.contains("@")||!c.hasNonNull("client_secret"))throw new IllegalStateException("Configuração Google incompleta");
+        var registro=CommonOAuth2Provider.GOOGLE.getBuilder("google")
+            .clientId(c.path("client_id").asText()).clientSecret(c.path("client_secret").asText())
+            .scope("openid","email","profile")
+            .clientSettings(ClientRegistration.ClientSettings.builder().requireProofKey(true).build())
+            .redirectUri("http://127.0.0.1:8080/login/oauth2/code/google").build();
+        var servico=new OidcUserService();
+        return http.authorizeHttpRequests(a->a.requestMatchers("/login","/oauth2/**","/login/**").permitAll()
+                .requestMatchers("/","/index.html","/painel/**").authenticated().anyRequest().denyAll())
+            .exceptionHandling(e->e.authenticationEntryPoint(new LoginUrlAuthenticationEntryPoint("/login")))
+            .oauth2Login(o->o.clientRegistrationRepository(new InMemoryClientRegistrationRepository(registro))
+                .userInfoEndpoint(u->u.oidcUserService(req->validar(servico.loadUser(req),titular)))
+                .loginPage("/login").defaultSuccessUrl("/",true).failureUrl("/login?erro"))
+            .logout(l->l.logoutSuccessUrl("/login").permitAll()).build();
+    }
+
+    static OidcUser validar(OidcUser user,String titular){
+        if(!Boolean.TRUE.equals(user.getEmailVerified())||!titular.equalsIgnoreCase(user.getEmail()))
+            throw new OAuth2AuthenticationException(new OAuth2Error("access_denied"));
+        return new DefaultOidcUser(user.getAuthorities(),user.getIdToken(),user.getUserInfo()){
+            @Override public String getName(){return "local";}
+        };
+    }
+
+    @Bean
+    @ConditionalOnProperty(name="trilha.offline",havingValue="true")
     SecurityFilterChain local(HttpSecurity http) throws Exception {
         return http.authorizeHttpRequests(a -> a.requestMatchers("/", "/index.html", "/painel/**")
                 .authenticated().anyRequest().denyAll())
@@ -23,6 +62,7 @@ class Desktop {
     }
 
     @Bean
+    @ConditionalOnProperty(name="trilha.offline",havingValue="true")
     InMemoryUserDetailsManager usuario() {
         byte[] bytes = new byte[8];
         new SecureRandom().nextBytes(bytes);

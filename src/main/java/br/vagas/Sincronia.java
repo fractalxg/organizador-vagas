@@ -148,7 +148,10 @@ class Sincronia {
         var grupos=agrupar(remoto);
         var ids=new TreeSet<>(local.keySet());ids.addAll(grupos.keySet());
         var itens=new ArrayList<Mudanca>();
+        var ocultas=new HashSet<>(db.sql("select id_vaga from candidatura where titular='local' and arquivada")
+            .query(String.class).list());
         for(String id:ids){
+            if(ocultas.contains(id))continue;
             Local l=local.get(id);Grupo g=grupos.get(id);
             String acao=direcao(l,g);
             if(acao.equals("igual"))continue;

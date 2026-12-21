@@ -70,7 +70,7 @@ class VagasWeb {
         String dono = titular(conta);
         int atualizadas = db.sql("""
             update candidatura set inscrito=true, status='C01', versao=versao+1
-            where titular=? and id=? and versao=? and status='C00' and inscrito=false
+            where titular=? and id=? and not arquivada and versao=? and status='C00' and inscrito=false
             and disponibilidade in ('V00','V01') and id_vaga is not null and dados_origem is null
             """).params(dono,id,pedido.versao()).update();
         if (atualizadas!=1) throw new ResponseStatusException(CONFLICT);
@@ -99,7 +99,7 @@ class VagasWeb {
         String dono = titular(conta);
         Estado atual = db.sql("""
             select id_vaga as vaga,status as processo,disponibilidade,coalesce(inscrito,false) as inscrito
-            from candidatura where titular=? and id=? and versao=? and id_vaga is not null for update
+            from candidatura where titular=? and id=? and not arquivada and versao=? and id_vaga is not null for update
             """).params(dono,id,pedido.versao()).query(Estado.class).optional()
             .orElseThrow(() -> new ResponseStatusException(CONFLICT));
         String codigo = pedido.codigo();
@@ -133,7 +133,7 @@ class VagasWeb {
         }
         int mudou = db.sql("""
             update candidatura set status=?, disponibilidade=?, versao=versao+1
-            where titular=? and id=? and versao=?
+            where titular=? and id=? and not arquivada and versao=?
             """).params(status,disponibilidade,dono,id,pedido.versao()).update();
         if (mudou!=1) throw new ResponseStatusException(CONFLICT);
         String evento=UUID.randomUUID().toString();
@@ -189,7 +189,7 @@ class VagasWeb {
 
     private String reservar(Authentication conta, UUID id, long versao) {
         String dono=titular(conta);
-        if (db.sql("update candidatura set versao=versao+1 where id=? and titular=? and versao=?")
+        if (db.sql("update candidatura set versao=versao+1 where id=? and titular=? and not arquivada and versao=?")
             .params(id,dono,versao).update()!=1) throw new ResponseStatusException(CONFLICT);
         return dono;
     }
