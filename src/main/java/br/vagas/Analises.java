@@ -22,9 +22,10 @@ class Analises {
     }
 
     record Prazo(UUID id, LocalDate dia, String acao) {}
+    record Resultado(UUID id,LocalDate dia,boolean retorno,boolean entrevista,boolean proposta) {}
     record Resumo(int inscritas,int retornos,int entrevistas,int propostas,int semData,
                   int descricoes,Map<String,Integer> meses,Map<String,Integer> tecnologias,
-                  List<Prazo> agenda,int prazosInvalidos) {}
+                  List<Prazo> agenda,int prazosInvalidos,List<Resultado> resultados) {}
 
     private static final Map<String,Pattern> TERMOS = new LinkedHashMap<>();
     static {
@@ -83,6 +84,7 @@ class Analises {
         int total=0,retornos=0,entrevistas=0,propostas=0,semData=0,descricoes=0,invalidos=0;
         var meses=new TreeMap<String,Integer>();
         var tecnologias=new TreeMap<String,Integer>();
+        var resultados=new ArrayList<Resultado>();
         var agenda=new ArrayList<Prazo>();
         for (var v:vagas) {
             UUID id=(UUID)v.get("id");
@@ -109,9 +111,11 @@ class Analises {
             boolean proposta=s.proposta || "SIM".equals(r.path(9).asText()) || "C06".equals(estado);
             if (entrevista) entrevistas++;
             if (proposta) propostas++;
-            if (entrevista || proposta || s.retorno || "SIM".equals(r.path(5).asText())) retornos++;
+            boolean retorno=entrevista || proposta || s.retorno || "SIM".equals(r.path(5).asText());
+            if(retorno) retornos++;
+            resultados.add(new Resultado(id,inscricao,retorno,entrevista,proposta));
         }
         agenda.sort(Comparator.comparing(Prazo::dia));
-        return new Resumo(total,retornos,entrevistas,propostas,semData,descricoes,meses,tecnologias,agenda,invalidos);
+        return new Resumo(total,retornos,entrevistas,propostas,semData,descricoes,meses,tecnologias,agenda,invalidos,resultados);
     }
 }

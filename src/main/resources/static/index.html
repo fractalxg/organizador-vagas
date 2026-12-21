@@ -50,6 +50,17 @@ summary{padding:8px 0}dialog details+details{border-top:1px solid var(--line)}
 .deadline{display:grid;gap:3px;width:100%;text-align:left;margin-top:8px;overflow-wrap:anywhere}
 .deadline span{font-weight:400}
 @media(max-width:720px){#analytics{grid-template-columns:1fr}}
+
+#performance{grid-column:1/-1;background:linear-gradient(120deg,#192245,#342d70);color:white}
+#performance select{width:auto;max-width:100%}
+#performance small{color:#dad9fa}
+#indicators{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:10px;margin:20px 0}
+#indicators button{background:#ffffff0d;color:white;text-align:left;border-color:#ffffff33;padding:14px;font-size:14px}
+#indicators button[aria-pressed=true]{background:#ffffff21;border-color:#90f1d1}
+#indicators strong{color:#98f5d3;font-variant-numeric:tabular-nums}
+#drill{display:grid;gap:6px;max-height:225px;overflow:auto}
+#drill button{text-align:left;background:#ffffff12;color:white;border:none;padding:10px}
+#drill button:hover{outline-offset:-2px}
 </style>
 <header><nav><div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="#b7f8d5" d="M1 26V16H8V26ZM12 26V9H19V26ZM23 26V2H30V26Z"/></svg>Trilha</div>
 <button id="theme">Tema escuro</button><a id="login" href="/oauth2/authorization/google" hidden>Entrar com Google</a>
@@ -63,10 +74,15 @@ summary{padding:8px 0}dialog details+details{border-top:1px solid var(--line)}
 <button class="primary">Salvar vaga</button></form>
 <p role="alert" id="feedback"></p></dialog><div id="info" role="status">Carregando…</div>
 <div id="cards"></div>
-<button hidden id="sync">Google Sheets</button> <button id="showAnalytics" aria-controls="analytics" aria-expanded="false" style="margin-top:16px" hidden>Análises e prazos</button>
+<button hidden id="sync">Google Sheets</button> <button id="showAnalytics" aria-controls="analytics" aria-expanded="false" style="margin-top:16px" hidden>Dashboard analítico</button> <button id="refresh" hidden>Atualizar</button>
 <p id="analyticsError" role="status"></p>
 <div id="analytics" hidden>
-<article><h2>Resultados das inscrições</h2><b id="rate"></b><div id="steps"></div>
+<article id="performance">
+<div class="row"><h2>Desempenho das candidaturas</h2><select id="period" aria-label="Mês de inscrição"></select></div>
+<small>Escolha um indicador para ver as vagas. As taxas consideram as inscrições do período selecionado.</small>
+<div id="indicators"></div><div id="drill"></div>
+</article>
+<article><h2>Resultados gerais</h2><b id="rate"></b><div id="steps"></div>
 <small>Retornos incluem marcações do legado, etapas liberadas, pedidos de informação, entrevistas e decisões. Confirmação automática isolada não conta. Uma proposta pode ocorrer sem entrevista registrada.</small></article>
 <article><div class="row"><h2>Agenda de prazos</h2><select id="month" aria-label="Mês dos prazos"></select></div><div id="dates"></div></article>
 <article><h2>Inscrições por mês</h2><div id="months"></div><small id="missing"></small></article>
@@ -147,6 +163,7 @@ async function start(){
    if(!response.ok)throw Error();
    const d=await response.json();data=d.vagas;$('showAnalytics').hidden=!d.vinculada;csrf=d.csrf;$('newJob').hidden=!d.vinculada;
    $('sync').hidden=d.email!=='Base local';
+   $('refresh').hidden=!d.vinculada;
    if(!$('sync').hidden){
     const retorno=location.search==='?sheets=ok';
     if(retorno){history.replaceState(null,'','/');$('sync').click()}
@@ -346,7 +363,43 @@ function plot(id,pairs,base){
   add(line,'b',count);
  }
 }
+let indicador='pendente';
+function desempenho(a){
+ const periodo=$('period'), anterior=periodo.value;
+ periodo.replaceChildren(new Option('Todo o histórico',''));
+ for(const mes of Object.keys(a.meses).sort().reverse()){
+  const label=new Date(mes+'-01T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+  periodo.add(new Option(label,mes));
+ }
+ if(a.semData)periodo.add(new Option('Sem data','?'));
+ periodo.value=anterior;
+ if(periodo.selectedIndex<0)periodo.selectedIndex=0;
+ const porId=new Map(data.map(v=>[v.id,v]));
+ function mostrar(){
+  const lista=(a.resultados||[]).filter(r=>!periodo.value||(r.dia?.slice(0,7)||'?')===periodo.value);
+  const painel=$('indicators'), vagas=$('drill');
+  painel.replaceChildren();vagas.replaceChildren();
+  for(const [key,label] of [['todas','Inscrições'],['retorno','Com retorno'],['pendente','Sem retorno'],['entrevista','Entrevistas'],['proposta','Propostas ou aprovações']]){
+   const itens=lista.filter(r=>key==='todas'||(key==='pendente'?!r.retorno:r[key]));
+   const b=add(painel,'button',label);
+   b.setAttribute('aria-pressed',key===indicador);
+   const taxa=lista.length?(itens.length/lista.length).toLocaleString('pt-BR',{style:'percent',maximumFractionDigits:1}):'—';
+   add(b,'strong',key==='todas'?lista.length:taxa);
+   add(b,'span',key==='todas'?'no período':itens.length+' de '+lista.length);
+   b.onclick=()=>{indicador=key;mostrar();painel.querySelector('[aria-pressed=true]').focus()};
+   if(key!==indicador)continue;
+   if(!itens.length)add(vagas,'small','Nenhuma vaga neste grupo.');
+   for(const r of itens.sort((a,b)=>(b.dia||'').localeCompare(a.dia||''))){
+    const v=porId.get(r.id);if(!v)continue;
+    const dia=r.dia?r.dia.split('-').reverse().join('/'):'Sem data';
+    add(vagas,'button',dia+' · '+v.empresa+' · '+v.cargo).onclick=()=>details(v);
+   }
+  }
+ }
+ periodo.onchange=mostrar;mostrar();
+}
 function analytics(a){
+ desempenho(a);
  const steps=[['Inscrições',a.inscritas],['Retornos',a.retornos],['Entrevistas',a.entrevistas],['Propostas ou aprovações',a.propostas]];
  plot('steps',steps,a.inscritas);
  $('rate').textContent=a.inscritas?(a.retornos/a.inscritas).toLocaleString('pt-BR',{style:'percent',maximumFractionDigits:1})+' de retorno':'Sem inscrições';
@@ -356,7 +409,7 @@ function analytics(a){
  plot('tech',Object.entries(a.tecnologias).sort((x,y)=>y[1]-x[1]||x[0].localeCompare(y[0])),a.descricoes);
  $('coverage').textContent='Menções por vaga em '+a.descricoes+' descrições. Cada termo conta uma vez por vaga.';
  const today=new Date(), local=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
- const choices=$('month');choices.replaceChildren();choices.add(new Option('Todos os meses',''));
+ const choices=$('month'),mesAtual=choices.value;choices.replaceChildren();choices.add(new Option('Todos os meses',''));
  for(const key of new Set(a.agenda.map(x=>x.dia.slice(0,7))))choices.add(new Option(key.split('-').reverse().join('/'),key));
  function agenda(){
   const list=$('dates');list.replaceChildren();
@@ -370,7 +423,7 @@ function analytics(a){
   if(!list.children.length)add(list,'p','Nenhum prazo cadastrado.');
   if(a.prazosInvalidos)add(list,'small',a.prazosInvalidos+' prazo(s) com formato não reconhecido.');
  }
- choices.onchange=agenda;agenda();
+ choices.value=mesAtual;if(choices.selectedIndex<0)choices.selectedIndex=0;choices.onchange=agenda;agenda();
 }
 $('showAnalytics').onclick=async()=>{
  const panel=$('analytics');
@@ -471,6 +524,23 @@ $('sync').onclick=async()=>{
    try{location.assign((await sheets('conectar',{})).url)}catch(e){$('feedback').textContent=e.message}
   };
  }catch(e){$('feedback').textContent=e.message}
+};
+$('refresh').onclick=async()=>{
+ $('refresh').disabled=true;
+ try{
+  if(!$('sync').hidden)await sheets('agendar',{});
+  const r=await fetch('/painel/dados',{cache:'no-store',redirect:'error'});
+  if(!r.ok)throw Error();
+  data=(await r.json()).vagas;render();
+  if(!$('analytics').hidden){
+   const res=await fetch('/painel/analises',{cache:'no-store',redirect:'error'});
+   if(!res.ok)throw Error();
+   analytics(await res.json());
+  }
+  $('analyticsError').textContent='';
+  if(!$('sync').hidden)await atualizarSync(false);
+ }catch{$('analyticsError').textContent='Falha ao atualizar. Confira a sessão.'}
+ finally{$('refresh').disabled=false}
 };
 let revisaoSync=-1, consultando=false;
 async function atualizarSync(retorno){

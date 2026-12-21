@@ -136,9 +136,10 @@ class PainelTest {
         var user=oidcLogin().idToken(t->t.subject("g7"));
         api.perform(get("/painel/analises").with(user))
             .andExpect(jsonPath("$.inscritas").value(1)).andExpect(jsonPath("$.retornos").value(0))
+            .andExpect(jsonPath("$.resultados.length()").value(1)).andExpect(jsonPath("$.resultados[0].retorno").value(false))
             .andExpect(jsonPath("$.tecnologias.Kotlin").value(1)).andExpect(jsonPath("$.tecnologias.Java").doesNotExist())
             .andExpect(jsonPath("$.meses['2026-02']").value(1)).andExpect(jsonPath("$.agenda[0].acao").value("Ligar"));
         api.perform(get("/painel/analises").with(oidcLogin().idToken(t->t.subject("outro"))))
-            .andExpect(jsonPath("$.inscritas").value(0)).andExpect(jsonPath("$.agenda").isEmpty());
+            .andExpect(jsonPath("$.inscritas").value(0)).andExpect(jsonPath("$.agenda").isEmpty()).andExpect(jsonPath("$.resultados").isEmpty());
     }
 }
