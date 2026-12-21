@@ -24,7 +24,7 @@ class ApiTest {
     void isolamentoEEdicao() throws Exception {
         String id = java.util.UUID.randomUUID().toString();
         db.update("insert into candidatura(id,titular,empresa,cargo,status) values(?,?,?,?,?)",
-            id,"ana","Empresa","Dev","C01");
+            java.util.UUID.fromString(id),"ana","Empresa","Dev","C01");
         for (String nome : new String[]{"ana","bia","muse"}) {
             when(decoder.decode(nome)).thenReturn(Jwt.withTokenValue(nome).header("alg","RS256")
                 .subject(nome.equals("muse") ? "ana" : nome)
