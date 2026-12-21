@@ -26,7 +26,7 @@ class VagasWeb {
     }
 
     record Nova(@NotBlank @Size(max=500) String empresa, @NotBlank @Size(max=500) String cargo) {}
-    record Evento(String data,String codigo,String descricao,String situacao,String evidencia) {}
+    record Evento(String id,String data,String codigo,String descricao,String situacao,String evidencia) {}
     record Confirmacao(@NotNull @PositiveOrZero Long versao) {}
 
     private String titular(Authentication conta) {
@@ -141,17 +141,117 @@ class VagasWeb {
     @GetMapping("/{id}/historico")
     public List<Evento> historico(Authentication conta, @PathVariable UUID id) {
         return db.sql("""
-            select e.dados_origem from evento e
+            select e.dados_origem,e.id_evento from evento e
             join candidatura c on c.titular=e.titular and c.id_vaga=e.id_vaga
             join conta_google g on g.titular=c.titular
             where g.google_sub=? and c.id=? order by e.ordem,e.id_evento
             """).params(conta.getName(),id).query((rs,i) -> {
                 try {
                     var r=json.readTree(rs.getString(1));
-                    return new Evento(r.path(1).asText(),r.path(2).asText(),r.path(3).asText(),r.path(9).asText(),r.path(5).asText());
+                    return new Evento(rs.getString(2),r.path(1).asText(),r.path(2).asText(),r.path(3).asText(),r.path(9).asText(),r.path(5).asText());
                 } catch (java.io.IOException ex) {
                     throw new IllegalStateException("Histórico inválido");
                 }
             }).list();
+    }
+    record Campos(@NotNull @Size(max=4000) String link, @NotNull @Size(max=20000) String descricao,
+                  @NotNull @Size(max=10000) String observacoes, @NotNull @Size(max=500) String acao,
+                  @NotNull @Size(max=100) String prazo) {}
+    record Edicao(@NotNull @Valid Nova vaga, @NotNull @Valid Campos campos,
+                  @NotNull @PositiveOrZero Long versao) {}
+    record Arquivo(UUID id,String nome) {}
+    record Ajuste(@NotBlank @Size(max=255) String evento, @NotBlank @Size(max=2000) String descricao,
+                  @NotNull @PositiveOrZero Long versao) {}
+    record Revisao(String evento,String descricao,String data) {}
+    record Ficha(Campos campos, List<Arquivo> arquivos, List<Revisao> revisoes, long versao) {}
+
+    @GetMapping("/{id}/ficha")
+    public Ficha ficha(Authentication conta,@PathVariable UUID id) throws Exception {
+        var registro=db.sql("""
+            select c.dados_origem,c.detalhes,c.versao from candidatura c
+            join conta_google g on g.titular=c.titular where c.id=? and g.google_sub=?
+            """).params(id,conta.getName()).query((r,i)->new String[]{r.getString(1),r.getString(2),r.getString(3)})
+            .optional().orElseThrow(()->new ResponseStatusException(NOT_FOUND));
+        var linha=json.readTree(registro[0]==null?"[]":registro[0]);
+        Campos campos=registro[1]!=null ? json.readValue(registro[1],Campos.class) :
+            new Campos(linha.path(11).asText(),linha.path(21).asText(),linha.path(12).asText(),
+                linha.path(20).asText(),linha.path(19).asText());
+        return new Ficha(campos,
+            db.sql("select id,nome from anexo where vaga=? order by nome").param(id).query(Arquivo.class).list(),
+            db.sql("select evento,descricao,data from correcao where vaga=? order by versao")
+                .param(id).query(Revisao.class).list(),Long.parseLong(registro[2]));
+    }
+
+    private String reservar(Authentication conta, UUID id, long versao) {
+        String dono=titular(conta);
+        if (db.sql("update candidatura set versao=versao+1 where id=? and titular=? and versao=?")
+            .params(id,dono,versao).update()!=1) throw new ResponseStatusException(CONFLICT);
+        return dono;
+    }
+
+    @PostMapping("/{id}/ficha")
+    @Transactional(rollbackFor=Exception.class)
+    @ResponseStatus(NO_CONTENT)
+    public void editar(Authentication conta,@PathVariable UUID id,@Valid @RequestBody Edicao e) throws Exception {
+        String dono=reservar(conta,id,e.versao());
+        String empresa=e.vaga().empresa().strip(), cargo=e.vaga().cargo().strip();
+        var outras=db.sql("select empresa,cargo from candidatura where titular=? and id<>?")
+            .params(dono,id).query(Nova.class).list();
+        if (outras.stream().anyMatch(v->normalizar(v.empresa()).equals(normalizar(empresa))
+            && normalizar(v.cargo()).equals(normalizar(cargo)))) throw new ResponseStatusException(CONFLICT);
+        Campos campos=e.campos();
+        if (!campos.prazo().isBlank()) {
+            try {
+                if (campos.prazo().contains("/"))
+                    java.time.LocalDate.parse(campos.prazo(),java.time.format.DateTimeFormatter.ofPattern("dd/MM/uuuu")
+                        .withResolverStyle(java.time.format.ResolverStyle.STRICT));
+                else java.time.LocalDate.parse(campos.prazo());
+            } catch (java.time.DateTimeException erro) { throw new ResponseStatusException(BAD_REQUEST); }
+        }
+        if (!campos.link().isBlank() && !campos.link().matches("(?i)https?://\\S+"))
+            throw new ResponseStatusException(BAD_REQUEST);
+        db.sql("update candidatura set empresa=?,cargo=?,detalhes=? where id=? and titular=?")
+            .params(empresa,cargo,json.writeValueAsString(campos),id,dono).update();
+    }
+
+    @PostMapping("/{id}/correcoes")
+    @Transactional
+    @ResponseStatus(NO_CONTENT)
+    public void corrigir(Authentication conta,@PathVariable UUID id,@Valid @RequestBody Ajuste ajuste) {
+        String dono=reservar(conta,id,ajuste.versao());
+        int gravados=db.sql("""
+            insert into correcao(vaga,versao,evento,descricao,data)
+            select c.id,c.versao,e.id_evento,?,? from evento e join candidatura c
+            on c.titular=e.titular and c.id_vaga=e.id_vaga
+            where c.id=? and c.titular=? and e.id_evento=?
+            """).params(ajuste.descricao().strip(),Instant.now().toString(),id,dono,ajuste.evento()).update();
+        if (gravados!=1) throw new ResponseStatusException(NOT_FOUND);
+    }
+
+    @PostMapping("/{id}/anexos")
+    @Transactional(rollbackFor=Exception.class)
+    @ResponseStatus(NO_CONTENT)
+    public void anexar(Authentication conta,@PathVariable UUID id,@RequestParam long versao,
+                       @RequestParam org.springframework.web.multipart.MultipartFile arquivo) throws Exception {
+        String nome=arquivo.getOriginalFilename();
+        if (arquivo.isEmpty() || arquivo.getSize()>10485760 || nome==null || nome.length()>255
+            || !nome.matches("(?i)[^/\\\\\\p{Cntrl}]+\\.(pdf|png|jpe?g|txt)"))
+            throw new ResponseStatusException(BAD_REQUEST);
+        reservar(conta,id,versao);
+        db.sql("insert into anexo(id,vaga,nome,conteudo) values(?,?,?,?)")
+            .params(UUID.randomUUID(),id,nome,arquivo.getBytes()).update();
+    }
+
+    @GetMapping("/{id}/anexos/{anexo}")
+    public org.springframework.http.ResponseEntity<byte[]> baixar(Authentication conta,@PathVariable UUID id,
+                                                                   @PathVariable UUID anexo) {
+        return db.sql("""
+            select a.nome,a.conteudo from anexo a join candidatura c on a.vaga=c.id
+            join conta_google g on g.titular=c.titular where g.google_sub=? and c.id=? and a.id=?
+            """).params(conta.getName(),id,anexo).query((r,i)->org.springframework.http.ResponseEntity.ok()
+                .header("Content-Disposition",org.springframework.http.ContentDisposition.attachment()
+                    .filename(r.getString(1),java.nio.charset.StandardCharsets.UTF_8).build().toString())
+                .contentType(org.springframework.http.MediaType.APPLICATION_OCTET_STREAM)
+                .body(r.getBytes(2))).optional().orElseThrow(()->new ResponseStatusException(NOT_FOUND));
     }
 }

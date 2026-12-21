@@ -37,6 +37,9 @@ dialog label{display:block;margin:16px 0}dialog input{width:100%;display:block;m
 details{margin:15px 0}summary{cursor:pointer;color:var(--accent);font-weight:650}
 select,textarea{width:100%;padding:10px;font:inherit;background:var(--paper);color:inherit;border:1px solid var(--line);border-radius:10px}
 textarea{min-height:80px}details button{margin-top:12px}
+.download{display:block;margin:8px 0;overflow-wrap:anywhere}
+dialog{width:min(94%,590px)}dialog article p{white-space:pre-wrap}
+summary{padding:8px 0}dialog details+details{border-top:1px solid var(--line)}
 </style>
 <header><nav><div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="#b7f8d5" d="M1 26V16H8V26ZM12 26V9H19V26ZM23 26V2H30V26Z"/></svg>Trilha</div>
 <button id="theme">Tema escuro</button><a id="login" href="/oauth2/authorization/google" hidden>Entrar com Google</a>
@@ -98,7 +101,7 @@ function render(){
  $('list').className=kanban?'':'active';$('kanban').className=kanban?'active':'';
  function item(parent,v){
   const row=add(parent,kanban?'article':'div','',kanban?'':'item');
-  const cell=add(row,'div','');add(cell,'b',v.empresa);add(cell,'br','');add(cell,'button','Histórico').onclick=()=>details(v);add(row,'p',v.cargo);
+  const cell=add(row,'div','');add(cell,'b',v.empresa);add(cell,'br','');add(cell,'button','Detalhes e histórico').onclick=()=>details(v);add(row,'p',v.cargo);
   add(row,'span',names[Number(v.status.slice(1))]||v.status,'tag');
   add(row,'small',({V01:'Anúncio aberto',V02:'Anúncio encerrado'})[v.disponibilidade]||'Não verificado');
  }
@@ -204,6 +207,72 @@ function eventForm(box,v){
   }catch(err){error.textContent=err.message;submit.disabled=false}
  };
 }
+function editor(panel,title,action){
+ const section=add(panel,'details','');
+ add(section,'summary',title);
+ const form=add(section,'form','');
+ const submit=add(form,'button','Salvar','primary');
+ const error=add(form,'p','');error.setAttribute('role','alert');
+ form.onsubmit=async e=>{
+  e.preventDefault();submit.disabled=true;
+  try{await action(Object.fromEntries(new FormData(form)));finish()}
+  catch(err){error.textContent=err.message;submit.disabled=false}
+ };
+ return (key,label,value='',type='text',limit=500)=>{
+  const wrap=document.createElement('label');wrap.textContent=label;
+  const field=add(wrap,type==='textarea'?'textarea':'input','');
+  if(type!=='textarea')field.type=type;
+  field.name=key;field.value=value;field.maxLength=limit;
+  form.insertBefore(wrap,submit);return field;
+ };
+}
+function ficha(box,v,f){
+ const c=f.campos;
+ const prazo=c.prazo?.replace(/^(\d\d)\/(\d\d)\/(\d{4})$/,'$3-$2-$1')||'';
+ if(c.acao||prazo){
+  const info=add(box,'article','');
+  add(info,'b',c.acao||'Prazo');
+  if(prazo)add(info,'p',prazo.replace(/^(\d{4})-(\d\d)-(\d\d)$/,'$3/$2/$1'));
+ }
+ const field=editor(box,'Editar vaga e próximos passos',async({empresa,cargo,...campos})=>{
+  if(!empresa.trim()||!cargo.trim())throw Error('Informe a empresa e o cargo.');
+  if(simulated)Object.assign(v,{empresa,cargo,campos});
+  else await save('/'+v.id+'/ficha',{versao:v.versao,vaga:{empresa,cargo},campos});
+ });
+ field('empresa','Empresa',v.empresa).required=true;
+ field('cargo','Cargo',v.cargo).required=true;
+ field('link','Link da vaga',c.link,'url',4000);
+ field('acao','Próxima ação',c.acao);
+ const iso=/^\d{4}-\d{2}-\d{2}$/.test(prazo);
+ field('prazo','Prazo'+(prazo&&!iso?' (dd/mm/aaaa)':''),prazo,(!prazo||iso)?'date':'text',100);
+ field('descricao','Descrição completa',c.descricao,'textarea',20000);
+ field('observacoes','Observações',c.observacoes,'textarea',10000);
+ if(simulated)return;
+ for(const a of f.arquivos){
+  const link=add(box,'a','Baixar · '+a.nome,'download');
+  link.href='/painel/vagas/'+v.id+'/anexos/'+a.id;
+ }
+ const upload=editor(box,'Anexar arquivo',async({arquivo})=>{
+  if(!arquivo.size||arquivo.size>10485760)throw Error('Selecione um arquivo de até 10 MB.');
+  const body=new FormData();body.append('arquivo',arquivo);body.append('versao',v.versao);
+  const r=await fetch('/painel/vagas/'+v.id+'/anexos',{method:'POST',body,headers:{'X-CSRF-TOKEN':csrf},redirect:'error'});
+  if(!r.ok)throw Error('Falha ao salvar. Confira o formato e atualize a página.');
+ });
+ const file=upload('arquivo','PDF, PNG, JPG ou TXT · até 10 MB','','file');
+ file.required=true;file.accept='.pdf,.png,.jpg,.jpeg,.txt';
+}
+function corrigir(item,ev,f,v){
+ const ajustes=f.revisoes.filter(x=>x.evento===ev.id);
+ for(const a of ajustes){
+  add(item,'small','Correção · '+a.data);
+  add(item,'p',a.descricao);
+ }
+ if(simulated||ev.situacao==='EXCLUÍDO')return;
+ const field=editor(item,'Corrigir descrição',async({descricao})=>{
+  await save('/'+v.id+'/correcoes',{versao:v.versao,evento:ev.id,descricao});
+ });
+ field('descricao','Novo texto · preserva o original e a etapa',ajustes.at(-1)?.descricao||ev.descricao,'textarea',2000).required=true;
+}
 async function details(v){
  const n=++request;
  modal(v.empresa,false);
@@ -219,19 +288,25 @@ async function details(v){
   };
  }
  try{
-  let events=v.events||[];
+  let events=v.events||[], f={campos:v.campos||{},revisoes:[]};
   if(!simulated){
    const r=await fetch('/painel/vagas/'+v.id+'/historico',{redirect:'error'});
    if(!r.ok)throw Error();
    events=await r.json();
+   const response=await fetch('/painel/vagas/'+v.id+'/ficha',{redirect:'error'});
+   if(!response.ok)throw Error();
+   f=await response.json();
+   if(f.versao!==v.versao){if(n===request)$('feedback').textContent='Vaga alterada. Atualize a página.';return}
   }
   if(n!==request)return;
+  ficha(box,v,f);
   eventForm(box,v);
   if(!events.length)add(box,'p','Nenhum evento registrado.');
   for(const ev of [...events].reverse()){
    const item=add(box,'article','');
    add(item,'small',[ev.data,ev.codigo,ev.situacao].filter(Boolean).join(' · '));
    add(item,'p',ev.descricao);
+   corrigir(item,ev,f,v);
    if(ev.evidencia)add(item,'small','Evidência · '+ev.evidencia);
   }
  }catch{if(n===request)$('feedback').textContent='Falha ao carregar o histórico.'}

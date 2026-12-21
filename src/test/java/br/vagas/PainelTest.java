@@ -88,4 +88,37 @@ class PainelTest {
         api.perform(get(url+"/historico").with(user)).andExpect(jsonPath("$.length()").value(2))
             .andExpect(jsonPath("$[1].evidencia").value("Email recebido"));
     }
+    @Test void fichaEAnexos() throws Exception {
+        db.update("insert into conta_google values('g5','web5')");
+        var user=oidcLogin().idToken(t -> t.subject("g5"));
+        var outra=oidcLogin().idToken(t -> t.subject("g6"));
+        UUID id=UUID.randomUUID();
+        db.update("""
+            insert into candidatura(id,titular,id_vaga,empresa,cargo,status,dados_origem)
+            values(?,'web5','V1','Empresa','Java','C01','[]')
+            """,id);
+        db.update("insert into evento(titular,id_evento,id_vaga,codigo,dados_origem) values('web5','A','V1','E08','[]')");
+        String url="/painel/vagas/"+id;
+        String dados="""
+            {"versao":0,"vaga":{"empresa":"Teste","cargo":"Dev"},"campos":{"link":"https://example.org",
+            "descricao":"Detalhes","prazo":"2027-01-20","acao":"Ligar","observacoes":"RH"}}
+            """;
+        api.perform(post(url+"/ficha").with(user).with(csrf()).contentType("application/json").content(dados))
+            .andExpect(status().isNoContent());
+        api.perform(post(url+"/ficha").with(user).with(csrf()).contentType("application/json").content(dados))
+            .andExpect(status().isConflict());
+        api.perform(post(url+"/correcoes").with(user).with(csrf()).contentType("application/json")
+            .content("{\"evento\":\"A\",\"descricao\":\"Corrigido\",\"versao\":1}"))
+            .andExpect(status().isNoContent());
+        api.perform(multipart(url+"/anexos").file(new org.springframework.mock.web.MockMultipartFile(
+            "arquivo","teste.txt","text/plain",new byte[]{42})).param("versao","2").with(user).with(csrf()))
+            .andExpect(status().isNoContent());
+        api.perform(get(url+"/ficha").with(user)).andExpect(jsonPath("$.campos.acao").value("Ligar"))
+            .andExpect(jsonPath("$.revisoes[0].descricao").value("Corrigido"))
+            .andExpect(jsonPath("$.arquivos[0].nome").value("teste.txt"));
+        String arquivo=url+"/anexos/"+db.queryForObject("select id from anexo where vaga=?",UUID.class,id);
+        api.perform(get(arquivo).with(user)).andExpect(content().bytes(new byte[]{42}));
+        api.perform(get(arquivo).with(outra)).andExpect(status().isNotFound());
+        api.perform(get(url+"/ficha").with(outra)).andExpect(status().isNotFound());
+    }
 }
