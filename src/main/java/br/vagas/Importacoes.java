@@ -27,7 +27,11 @@ class Importacoes {
     @Transactional(rollbackFor = Exception.class)
     public Relatorio importar(@AuthenticationPrincipal Jwt jwt, @RequestBody Lote lote,
                                @RequestParam(defaultValue="false") boolean confirmar) throws Exception {
-        String dono = jwt.getSubject();
+        return carregar(jwt.getSubject(), lote, confirmar);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public Relatorio carregar(String dono, Lote lote, boolean confirmar) throws Exception {
         if (dono == null || dono.isBlank()) throw new ResponseStatusException(FORBIDDEN);
         if (lote.vagas()==null || lote.eventos()==null || lote.vagas().isEmpty())
             throw new ResponseStatusException(BAD_REQUEST);

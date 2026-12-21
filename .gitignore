@@ -13,3 +13,4 @@ application-local.*
 painel.html
 __pycache__/
 .venv/
+carga.json

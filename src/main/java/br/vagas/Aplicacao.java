@@ -10,7 +10,8 @@ import org.springframework.security.web.SecurityFilterChain;
 @SpringBootApplication
 public class Aplicacao {
     public static void main(String[] args) {
-        SpringApplication.run(Aplicacao.class, args);
+        var contexto = SpringApplication.run(Aplicacao.class, args);
+        if (java.util.Arrays.asList(args).contains("--importar-local") && contexto.getEnvironment().matchesProfiles("desktop")) contexto.close();
     }
 
     @Bean

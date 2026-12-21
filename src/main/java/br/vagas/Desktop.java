@@ -33,7 +33,17 @@ class Desktop {
     }
 
     @Bean
-    ApplicationRunner iniciar(JdbcClient db) {
-        return args -> db.sql("merge into conta_google (google_sub,titular) key(google_sub) values('local','local')").update();
+    ApplicationRunner iniciar(JdbcClient db, Importacoes importacoes, com.fasterxml.jackson.databind.ObjectMapper json) {
+        return args -> {
+            db.sql("merge into conta_google (google_sub,titular) key(google_sub) values('local','local')").update();
+            if (args.containsOption("importar-local")) {
+                var arquivo = java.nio.file.Path.of(System.getProperty("user.home"),".trilha","carga.json");
+                var lote = json.readValue(arquivo.toFile(), Importacoes.Lote.class);
+                var resultado = importacoes.carregar("local",lote,true);
+                System.out.println("Carga local: " + resultado);
+                System.out.println("Vagas locais: " + db.sql("select count(*) from candidatura where titular='local'").query(Long.class).single());
+                System.out.println("Eventos locais: " + db.sql("select count(*) from evento where titular='local'").query(Long.class).single());
+            }
+        };
     }
 }
