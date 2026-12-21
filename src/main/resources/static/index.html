@@ -40,6 +40,16 @@ textarea{min-height:80px}details button{margin-top:12px}
 .download{display:block;margin:8px 0;overflow-wrap:anywhere}
 dialog{width:min(94%,590px)}dialog article p{white-space:pre-wrap}
 summary{padding:8px 0}dialog details+details{border-top:1px solid var(--line)}
+
+#analytics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}
+#analytics article{min-width:0;margin:0;padding:18px}
+.metric{display:grid;grid-template-columns:minmax(100px,1fr) 1fr 36px;gap:8px;align-items:center;margin:12px 0;font-size:14px}
+.metric b{text-align:right}progress{width:100%;accent-color:var(--accent)}
+#rate{color:var(--accent);font-size:24px;display:block;margin:10px 0}
+#month{width:auto}#dates,#months,#tech{max-height:300px;overflow:auto}
+.deadline{display:grid;gap:3px;width:100%;text-align:left;margin-top:8px;overflow-wrap:anywhere}
+.deadline span{font-weight:400}
+@media(max-width:720px){#analytics{grid-template-columns:1fr}}
 </style>
 <header><nav><div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="#b7f8d5" d="M1 26V16H8V26ZM12 26V9H19V26ZM23 26V2H30V26Z"/></svg>Trilha</div>
 <button id="theme">Tema escuro</button><a id="login" href="/oauth2/authorization/google" hidden>Entrar com Google</a>
@@ -53,6 +63,15 @@ summary{padding:8px 0}dialog details+details{border-top:1px solid var(--line)}
 <button class="primary">Salvar vaga</button></form>
 <p role="alert" id="feedback"></p></dialog><div id="info" role="status">Carregando…</div>
 <div id="cards"></div>
+<button id="showAnalytics" aria-controls="analytics" aria-expanded="false" style="margin-top:16px" hidden>Análises e prazos</button>
+<p id="analyticsError" role="status"></p>
+<div id="analytics" hidden>
+<article><h2>Resultados das inscrições</h2><b id="rate"></b><div id="steps"></div>
+<small>Retornos incluem marcações do legado, etapas liberadas, pedidos de informação, entrevistas e decisões. Confirmação automática isolada não conta. Uma proposta pode ocorrer sem entrevista registrada.</small></article>
+<article><div class="row"><h2>Agenda de prazos</h2><select id="month" aria-label="Mês dos prazos"></select></div><div id="dates"></div></article>
+<article><h2>Inscrições por mês</h2><div id="months"></div><small id="missing"></small></article>
+<article><h2>Tecnologias nas vagas</h2><div id="tech"></div><small id="coverage"></small></article>
+</div>
 <section><div class="row"><h2>Distribuição por etapa</h2><button id="clear">Limpar filtros</button></div>
 <div id="bars"></div><div id="legend"></div></section>
 <section><div class="row"><h2>Oportunidades</h2><input id="search" type="search" placeholder="Buscar empresa ou cargo" aria-label="Buscar empresa ou cargo"><button id="list">Lista</button><button id="kanban">Kanban</button></div>
@@ -126,8 +145,8 @@ async function start(){
    $('info').textContent=(location.search.includes('erro=login')?'Falha no login. ':'')+'Demonstração · Dados fictícios · Alterações duram até recarregar';
   }else{
    if(!response.ok)throw Error();
-   const d=await response.json();data=d.vagas;csrf=d.csrf;$('newJob').hidden=!d.vinculada;
-   $('info').textContent=(d.email||'Conta Google')+(d.vinculada?' · Consulta':' · Conta ainda sem vínculo com uma base');
+   const d=await response.json();data=d.vagas;$('showAnalytics').hidden=!d.vinculada;csrf=d.csrf;$('newJob').hidden=!d.vinculada;
+   $('info').textContent=(d.email||'Conta Google')+(d.vinculada?' · Sem sincronização com o Google Sheets':' · Conta ainda sem vínculo com uma base');
    document.querySelector('nav form').hidden=false;document.querySelector('[name=_csrf]').value=d.csrf;
   }
  }catch{$('info').textContent='Falha ao carregar a sessão. Recarregue a página.'}
@@ -311,5 +330,53 @@ async function details(v){
   }
  }catch{if(n===request)$('feedback').textContent='Falha ao carregar o histórico.'}
 }
+function plot(id,pairs,base){
+ const area=$(id);area.replaceChildren();
+ if(!pairs.length)add(area,'p','Sem registros para exibir.');
+ for(const [label,count] of pairs){
+  const line=add(area,'div','','metric');
+  add(line,'span',label);
+  const bar=add(line,'progress','');bar.max=base||1;bar.value=count;bar.setAttribute('aria-label',label);
+  add(line,'b',count);
+ }
+}
+function analytics(a){
+ const steps=[['Inscrições',a.inscritas],['Retornos',a.retornos],['Entrevistas',a.entrevistas],['Propostas ou aprovações',a.propostas]];
+ plot('steps',steps,a.inscritas);
+ $('rate').textContent=a.inscritas?(a.retornos/a.inscritas).toLocaleString('pt-BR',{style:'percent',maximumFractionDigits:1})+' de retorno':'Sem inscrições';
+ const months=Object.entries(a.meses).sort().map(([key,count])=>[key.split('-').reverse().join('/'),count]);
+ plot('months',months,Math.max(1,...Object.values(a.meses)));
+ $('missing').textContent=a.semData+' inscrição(ões) sem data válida. Meses sem registros foram omitidos.';
+ plot('tech',Object.entries(a.tecnologias).sort((x,y)=>y[1]-x[1]||x[0].localeCompare(y[0])),a.descricoes);
+ $('coverage').textContent='Menções por vaga em '+a.descricoes+' descrições. Cada termo conta uma vez por vaga.';
+ const today=new Date(), local=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
+ const choices=$('month');choices.replaceChildren();choices.add(new Option('Todos os meses',''));
+ for(const key of new Set(a.agenda.map(x=>x.dia.slice(0,7))))choices.add(new Option(key.split('-').reverse().join('/'),key));
+ function agenda(){
+  const list=$('dates');list.replaceChildren();
+  for(const p of a.agenda.filter(p=>p.dia.startsWith(choices.value))){
+   const v=data.find(v=>v.id===p.id);if(!v)continue;
+   const btn=add(list,'button','','deadline');
+   add(btn,'small',p.dia.split('-').reverse().join('/')+(p.dia===local?' · Hoje':p.dia<local?' · Data passada':''));
+   add(btn,'b',v.empresa+' · '+v.cargo);add(btn,'span',p.acao||'Ver detalhes');
+   btn.onclick=()=>details(v);
+  }
+  if(!list.children.length)add(list,'p','Nenhum prazo cadastrado.');
+  if(a.prazosInvalidos)add(list,'small',a.prazosInvalidos+' prazo(s) com formato não reconhecido.');
+ }
+ choices.onchange=agenda;agenda();
+}
+$('showAnalytics').onclick=async()=>{
+ const panel=$('analytics');
+ panel.hidden=!panel.hidden;
+ $('showAnalytics').setAttribute('aria-expanded',!panel.hidden);
+ if(panel.hidden)return;
+ $('analyticsError').textContent='Carregando…';
+ try{
+  const r=await fetch('/painel/analises',{cache:'no-store',redirect:'error'});
+  if(!r.ok)throw Error();
+  analytics(await r.json());$('analyticsError').textContent='';
+ }catch{$('analyticsError').textContent='Erro ao consultar indicadores. Atualize a página.'}
+};
 start();
 </script></html>

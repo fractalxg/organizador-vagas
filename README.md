@@ -85,7 +85,7 @@ Na primeira inicialização exclusivamente na branch Neon development já provis
 ## Windows pessoal
 Com JDK 21 ou 22 e Maven no PATH, abra Iniciar-Trilha.cmd. Aguarde a mensagem Started Aplicacao, acesse http://127.0.0.1:8080 e entre como local com a senha aleatória mostrada no terminal. Feche com Ctrl+C. A senha muda a cada execução. Não compartilhe a saída do terminal. O arquivo H2 em %USERPROFILE%\\.trilha é independente do Neon e não é criptografado pela aplicação. Proteja o usuário do Windows. Para backup, copie a pasta com o aplicativo parado. Após atualizar o código, use mvn clean package antes de iniciar. O perfil desktop é exclusivo, sem Google, JWT ou acesso externo. Nunca publique esse perfil por túnel.
 
-Para importar um lote privado do formato da API no banco desktop, coloque carga.json em %USERPROFILE%\.trilha e execute java -jar target/vagas-0.3.0.jar --spring.profiles.active=desktop --importar-local. O servidor encerra após a carga. Não guarde o JSON no repositório.
+Para importar um lote privado do formato da API no banco desktop, coloque carga.json em %USERPROFILE%\.trilha e execute java -jar target/vagas-0.4.0.jar --spring.profiles.active=desktop --importar-local. O servidor encerra após a carga. Não guarde o JSON no repositório.
 
 ## Histórico na versão 0.3.0
 Em Histórico, escolha Registrar evento. Notas (E08) e encerramento do anúncio (E07) preservam o processo. Convite (E04) muda a etapa para entrevista. Proposta (E05) e reprovação (E06) exigem evidência textual ou link. Os registros importados podem receber esses eventos no banco do painel, sem sincronização com a planilha. O registro é permanente. A versão não inclui edição de eventos nem envio de arquivos.
@@ -93,3 +93,11 @@ Em Histórico, escolha Registrar evento. Notas (E08) e encerramento do anúncio 
 ## Versão 0.3.0
 Feche a versão anterior antes de abrir Iniciar-Trilha.cmd. O atalho cria uma cópia local antes-0.3.0.mv.db antes da primeira migração de uma base existente e confere o hash. Esse backup não acompanha alterações posteriores.
 Em Detalhes e histórico, edite os dados, registre uma próxima ação e prazo ou anexe um PDF, PNG, JPEG ou TXT de até 10 MiB por envio. Cada envio grava o arquivo no banco da aplicação. Links importados continuam externos. A correção de descrição preserva o evento, sua etapa e as versões anteriores. As alterações locais não atualizam o Google Sheets.
+
+## Análises e prazos na versão 0.4.0
+
+O botão Análises e prazos usa GET /painel/analises com a sessão atual. Os totais cobrem toda a conta, independentemente da busca na lista. Incluem inscrições confirmadas com código diferente de C00. Uma inscrição entra uma vez em cada indicador aplicável. Retorno considera o SIM legado, entrevista, proposta, etapa liberada, reprovação ou pedido de informação. E01 isolado não soma retorno. O indicador do legado pode incluir respostas automáticas. Os marcos são independentes. Eventos excluídos são ignorados, mas as marcações vigentes da ficha são preservadas.
+
+A série mensal usa a data de inscrição importada ou o evento E08 de confirmação, com instantes convertidos para São Paulo. O ranking conta menções em descrições por um vocabulário fixo, inclusive vagas sem candidatura. A agenda inclui os prazos das fichas, mesmo em processos encerrados. Clique no prazo para abrir a vaga.
+
+O modo desktop não escreve no Sheets. A importação cria uma cópia, sem conciliação automática de alterações. O Apps Script continua trabalhando sobre a planilha. Não use uma nova importação como forma de sincronizar edições.

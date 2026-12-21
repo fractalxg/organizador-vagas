@@ -121,4 +121,24 @@ class PainelTest {
         api.perform(get(arquivo).with(outra)).andExpect(status().isNotFound());
         api.perform(get(url+"/ficha").with(outra)).andExpect(status().isNotFound());
     }
+    @Test void indicadoresPorConta() throws Exception {
+        db.update("insert into conta_google values('g7','web7')");
+        db.update("""
+            insert into candidatura(id,titular,id_vaga,empresa,cargo,status,inscrito,dados_origem,detalhes)
+            values(?,'web7','A','Teste','Dev','C02',true,'["","","","SIM","10/02/2026, 12:00:00","NÃO"]',
+            '{"descricao":"JavaScript Kotlin Kotlin","prazo":"2027-02-20","acao":"Ligar"}')
+            """,UUID.randomUUID());
+        db.update("""
+            insert into evento(titular,id_evento,id_vaga,codigo,dados_origem)
+            values('web7','1','A','E01','["","","E01"]'),
+            ('web7','2','A','E04','["","","E04","","","","","","","EXCLUÍDO"]')
+            """);
+        var user=oidcLogin().idToken(t->t.subject("g7"));
+        api.perform(get("/painel/analises").with(user))
+            .andExpect(jsonPath("$.inscritas").value(1)).andExpect(jsonPath("$.retornos").value(0))
+            .andExpect(jsonPath("$.tecnologias.Kotlin").value(1)).andExpect(jsonPath("$.tecnologias.Java").doesNotExist())
+            .andExpect(jsonPath("$.meses['2026-02']").value(1)).andExpect(jsonPath("$.agenda[0].acao").value("Ligar"));
+        api.perform(get("/painel/analises").with(oidcLogin().idToken(t->t.subject("outro"))))
+            .andExpect(jsonPath("$.inscritas").value(0)).andExpect(jsonPath("$.agenda").isEmpty());
+    }
 }
