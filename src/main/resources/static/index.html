@@ -226,7 +226,7 @@ body:not(.dark) .expanded{background:#f8faff}
 <div hidden id="parking"><div id="tools" class="row"><button hidden id="sync">Google Sheets</button><button hidden id="refresh">Atualizar</button><button id="theme">Tema escuro</button></div></div><p id="analyticsError" role="status"></p>
 <div id="analytics" hidden>
 <article id="performance">
-<div class="row"><h2>Desempenho das candidaturas</h2><select id="period" aria-label="Mês de inscrição"></select></div>
+<div class="row"><h2>Desempenho das candidaturas</h2><button id="musePrompt" style="color:var(--ink)" onclick="prepararMuse()">Preparar pergunta para o Muse</button><select id="period" aria-label="Mês de inscrição"></select></div>
 <small>Escolha um indicador para ver as vagas. As taxas consideram as inscrições do período selecionado.</small>
 <div id="indicators"></div><div id="drill"></div>
 </article>
@@ -770,6 +770,56 @@ async function mover(v,excluir){
  await central('/lixeira/'+v.id+'?versao='+v.versao+'&excluir='+excluir,{});
  location.reload();
 }
+async function integracoes(box){
+ const panel=add(box,'details','');
+ add(panel,'summary','API local · Kotlin e Muse');
+ add(panel,'p','Os tokens duram uma hora e param de funcionar ao reiniciar o Trilha. Gerar outro token invalida o anterior do mesmo perfil.');
+ const docs=add(panel,'a','Abrir documentação Swagger','download');
+ docs.href='/painel/api/swagger';docs.target='_blank';docs.rel='noopener noreferrer';
+ add(panel,'small','API · http://127.0.0.1:8080/api/v1');
+ add(panel,'small','MCP · http://127.0.0.1:8080/mcp · restrito ao computador');
+ const ativos=await fetch('/painel/api/ativos',{cache:'no-store',redirect:'error'}).then(r=>r.json());
+ for(const [tipo,rotulo] of [['kotlin','Kotlin · consultar e editar fichas'],['muse','Muse · apenas indicadores e tecnologias']]){
+  const card=add(panel,'article','');add(card,'b',rotulo);
+  const status=add(card,'p',''),out=add(card,'div','');
+  function desenhar(expira){
+   status.textContent=expira?'Ativo até '+new Date(expira).toLocaleTimeString('pt-BR'):'Sem token ativo';
+   out.replaceChildren();
+  }
+  desenhar(ativos[tipo]);
+  async function executar(op){
+   const res=await fetch('/painel/api/'+tipo+'/'+op,{method:'POST',redirect:'error',headers:{'X-CSRF-TOKEN':csrf}});
+   if(!res.ok)throw Error('Falha ao atualizar a autorização.');
+   return res.json();
+  }
+  acao(card,'Gerar token',async()=>{
+   if(!confirm('Autorizar '+rotulo+' por uma hora? Mantenha o token em segredo.'))return;
+   const d=await executar('gerar');desenhar(d.expira);
+   acao(out,'Copiar token',async()=>{await navigator.clipboard.writeText(d.token);out.replaceChildren();add(out,'small','Copiado. Guarde em local seguro.')});
+   add(out,'small','Copie agora. O token não será exibido novamente.');
+  });
+  acao(card,'Revogar',async()=>{await executar('revogar');desenhar(null)});
+ }
+}
+function prepararMuse(){
+ ++request;modal('Preparar pergunta para o Muse',false);
+ const box=$('detail');
+ add(box,'p','A conversa continua no Muse. Revise os totais do histórico completo antes de copiar. Nenhum dado será enviado automaticamente.');
+ const q=add(add(box,'label','Pergunta'),'textarea','');
+ q.value='O que posso ajustar na minha busca de emprego? Considere o tamanho da amostra e sugira três ações para a próxima semana.';
+ const out=add(box,'div','');
+ acao(box,'Preparar texto',async()=>{
+  const res=await fetch('/painel/analises',{redirect:'error',cache:'no-store'});
+  if(!res.ok)throw Error('Não foi possível consultar as análises.');
+  const {inscritas,retornos,entrevistas,propostas,semData,meses,tecnologias}=await res.json();
+  out.replaceChildren();
+  const txt=add(add(out,'label','Texto para revisar'),'textarea','');txt.style.height='230px';
+  txt.value=q.value+'\n\nDados agregados do Trilha. As tecnologias indicam menções nas descrições, não proficiência.\n'+JSON.stringify({inscritas,retornos,entrevistas,propostas,semData,meses,tecnologias},null,2);
+  acao(out,'Copiar para o Muse',async()=>{await navigator.clipboard.writeText(txt.value);$('feedback').textContent='Texto copiado. Cole na conversa com o Muse.'});
+ },'primary');
+}
+$('modal').addEventListener('close',()=>{$('parking').append($('tools'));$('detail').replaceChildren()});
+
 async function ajustes(){
  ++request;modal('Configurações',false);
  $('detail').append($('tools'));
@@ -777,7 +827,8 @@ async function ajustes(){
  const box=$('detail');
  try{
   await central();
-  add(box,'p','Trilha 0.9.2 · Dados armazenados neste computador');
+  add(box,'p','Trilha 1.0.0 · Dados armazenados neste computador');
+  await integracoes(box);
   const label=add(box,'label','Meta semanal de inscrições');
   const meta=add(label,'input','');Object.assign(meta,{type:'number',min:1,max:999,value:preferencias.meta,required:true});
   acao(box,'Salvar meta',async()=>{

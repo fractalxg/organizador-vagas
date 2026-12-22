@@ -1,0 +1,589 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Trilha local",
+    "version": "1.0.0",
+    "description": "Gere um JWT em Configurações. Cole somente o token em Authorize. Testes interativos disponíveis para leitura."
+  },
+  "paths": {
+    "/api/v1/vagas": {
+      "get": {
+        "summary": "Listar vagas",
+        "tags": [
+          "Kotlin"
+        ],
+        "responses": {
+          "401": {
+            "description": "Token ausente, inválido ou expirado"
+          },
+          "403": {
+            "description": "Permissão insuficiente"
+          },
+          "200": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Vaga"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vagas/{id}": {
+      "parameters": [
+        {
+          "in": "path",
+          "required": true,
+          "name": "id",
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Consultar ficha e histórico",
+        "tags": [
+          "Kotlin"
+        ],
+        "responses": {
+          "401": {
+            "description": "Token ausente, inválido ou expirado"
+          },
+          "403": {
+            "description": "Permissão insuficiente"
+          },
+          "200": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ficha"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Vaga indisponível"
+          }
+        }
+      },
+      "patch": {
+        "summary": "Editar empresa, cargo e campos completos da ficha",
+        "tags": [
+          "Kotlin"
+        ],
+        "responses": {
+          "401": {
+            "description": "Token ausente, inválido ou expirado"
+          },
+          "403": {
+            "description": "Permissão insuficiente"
+          },
+          "204": {
+            "description": "Salvo"
+          },
+          "409": {
+            "description": "Releia a ficha antes de editar"
+          },
+          "400": {
+            "description": "Dados inválidos"
+          }
+        },
+        "description": "Envie a versão lida em vaga.versao e todos os campos. Edição disponível pelo cliente Kotlin. Pode sincronizar com o Google Sheets.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Edicao"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agenda": {
+      "get": {
+        "summary": "Consultar prazos e compromissos",
+        "tags": [
+          "Kotlin"
+        ],
+        "responses": {
+          "401": {
+            "description": "Token ausente, inválido ou expirado"
+          },
+          "403": {
+            "description": "Permissão insuficiente"
+          },
+          "200": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Agenda"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analises/resumo": {
+      "get": {
+        "summary": "Contar por código de situação",
+        "tags": [
+          "Kotlin e Muse"
+        ],
+        "responses": {
+          "401": {
+            "description": "Token ausente, inválido ou expirado"
+          },
+          "403": {
+            "description": "Permissão insuficiente"
+          },
+          "200": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "status": {
+                        "type": "string"
+                      },
+                      "quantidade": {
+                        "type": "integer",
+                        "format": "int64"
+                      }
+                    },
+                    "required": [
+                      "status",
+                      "quantidade"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analises/processos": {
+      "get": {
+        "summary": "Consultar processos por grupo",
+        "tags": [
+          "Kotlin e Muse"
+        ],
+        "responses": {
+          "401": {
+            "description": "Token ausente, inválido ou expirado"
+          },
+          "403": {
+            "description": "Permissão insuficiente"
+          },
+          "200": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ativos": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "encerradosEmpresa": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "reprovados": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "reaproveitamento": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "naoInscritos": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "propostasOuAprovacoes": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "desistencias": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "indefinidos": {
+                      "type": "integer",
+                      "format": "int64"
+                    }
+                  },
+                  "required": [
+                    "ativos",
+                    "encerradosEmpresa",
+                    "reprovados",
+                    "reaproveitamento",
+                    "naoInscritos",
+                    "propostasOuAprovacoes",
+                    "desistencias",
+                    "indefinidos"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analises/indicadores": {
+      "get": {
+        "summary": "Consultar indicadores e série mensal",
+        "tags": [
+          "Kotlin e Muse"
+        ],
+        "responses": {
+          "401": {
+            "description": "Token ausente, inválido ou expirado"
+          },
+          "403": {
+            "description": "Permissão insuficiente"
+          },
+          "200": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Indicadores"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analises/tecnologias": {
+      "get": {
+        "summary": "Contar vagas por tecnologia",
+        "tags": [
+          "Kotlin e Muse"
+        ],
+        "responses": {
+          "401": {
+            "description": "Token ausente, inválido ou expirado"
+          },
+          "403": {
+            "description": "Permissão insuficiente"
+          },
+          "200": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "integer",
+                    "format": "int64"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "security": [
+    {
+      "bearer": []
+    }
+  ],
+  "components": {
+    "schemas": {
+      "Vaga": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "empresa": {
+            "type": "string"
+          },
+          "cargo": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "disponibilidade": {
+            "type": "string"
+          },
+          "inscrito": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "versao": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "id",
+          "empresa",
+          "cargo",
+          "status",
+          "disponibilidade",
+          "inscrito",
+          "versao"
+        ]
+      },
+      "Campos": {
+        "type": "object",
+        "properties": {
+          "link": {
+            "type": "string"
+          },
+          "descricao": {
+            "type": "string"
+          },
+          "observacoes": {
+            "type": "string"
+          },
+          "acao": {
+            "type": "string"
+          },
+          "prazo": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "link",
+          "descricao",
+          "observacoes",
+          "acao",
+          "prazo"
+        ]
+      },
+      "Evento": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "data": {
+            "type": "string"
+          },
+          "codigo": {
+            "type": "string"
+          },
+          "descricao": {
+            "type": "string"
+          },
+          "situacao": {
+            "type": "string"
+          },
+          "evidencia": {
+            "type": "string"
+          },
+          "conclusao": {
+            "type": "string"
+          },
+          "fonte": {
+            "type": "string"
+          },
+          "prazo": {
+            "type": "string"
+          },
+          "acao": {
+            "type": "string"
+          },
+          "auditoria": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "data",
+          "codigo",
+          "descricao",
+          "situacao",
+          "evidencia",
+          "conclusao",
+          "fonte",
+          "prazo",
+          "acao",
+          "auditoria"
+        ]
+      },
+      "Ficha": {
+        "type": "object",
+        "properties": {
+          "vaga": {
+            "$ref": "#/components/schemas/Vaga"
+          },
+          "campos": {
+            "$ref": "#/components/schemas/Campos"
+          },
+          "historico": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Evento"
+            }
+          }
+        },
+        "required": [
+          "vaga",
+          "campos",
+          "historico"
+        ]
+      },
+      "Edicao": {
+        "type": "object",
+        "properties": {
+          "vaga": {
+            "type": "object",
+            "properties": {
+              "empresa": {
+                "type": "string"
+              },
+              "cargo": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "empresa",
+              "cargo"
+            ]
+          },
+          "campos": {
+            "$ref": "#/components/schemas/Campos"
+          },
+          "versao": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "vaga",
+          "campos",
+          "versao"
+        ]
+      },
+      "Agenda": {
+        "type": "object",
+        "properties": {
+          "prazos": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "dia": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "acao": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "dia",
+                "acao"
+              ]
+            }
+          },
+          "compromissos": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "inicio": {
+                  "type": "string"
+                },
+                "titulo": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "inicio",
+                "titulo"
+              ]
+            }
+          }
+        },
+        "required": [
+          "prazos",
+          "compromissos"
+        ]
+      },
+      "Indicadores": {
+        "type": "object",
+        "properties": {
+          "inscritas": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "retornos": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "entrevistas": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "propostas": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "semData": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "meses": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        },
+        "required": [
+          "inscritas",
+          "retornos",
+          "entrevistas",
+          "propostas",
+          "semData",
+          "meses"
+        ]
+      }
+    },
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  }
+}

@@ -27,13 +27,13 @@ class Candidaturas {
 
     @GetMapping("/candidaturas")
     List<Vaga> listar(@AuthenticationPrincipal Jwt jwt) {
-        return db.sql("select id, empresa, cargo, status, disponibilidade, versao from candidatura where titular=? order by empresa,id")
+        return db.sql("select id, empresa, cargo, status, disponibilidade, versao from candidatura where not arquivada and titular=? order by empresa,id")
             .param(jwt.getSubject()).query(Vaga.class).list();
     }
 
     @GetMapping("/analises/resumo")
     List<Grupo> resumo(@AuthenticationPrincipal Jwt jwt) {
-        return db.sql("select status, count(*) as quantidade from candidatura where titular=? group by status order by status")
+        return db.sql("select status, count(*) as quantidade from candidatura where not arquivada and titular=? group by status order by status")
             .param(jwt.getSubject()).query(Grupo.class).list();
     }
 
@@ -46,7 +46,7 @@ class Candidaturas {
         long semInscricao=0, propostas=0, desistencias=0, indefinidos=0;
         var grupos = db.sql("""
             select case when inscrito = false then 'C00' else status end as status, count(*) as quantidade
-            from candidatura where titular=? group by inscrito, status
+            from candidatura where not arquivada and titular=? group by inscrito, status
             """).param(jwt.getSubject()).query(Grupo.class).list();
         for (Grupo grupo : grupos) {
             long n = grupo.quantidade();
