@@ -12,7 +12,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest(properties={"vagas.edicao-direta=true","DB_URL=jdbc:h2:mem:vagas;MODE=PostgreSQL","DB_USER=sa","DB_PASSWORD=",
+@SpringBootTest(properties={"vagas.edicao-direta=true","DB_URL=${TEST_DB:jdbc:h2:mem:vagas;MODE=PostgreSQL}","DB_USER=sa","DB_PASSWORD=${TEST_PASSWORD:}",
     "JWT_ISSUER=https://example.org","JWT_AUDIENCE=vagas"})
 @AutoConfigureMockMvc
 class ApiTest {
@@ -24,7 +24,7 @@ class ApiTest {
     void isolamentoEEdicao() throws Exception {
         String id = java.util.UUID.randomUUID().toString();
         db.update("insert into candidatura(id,titular,empresa,cargo,status) values(?,?,?,?,?)",
-            id,"ana","Empresa","Dev","C01");
+            java.util.UUID.fromString(id),"ana","Empresa","Dev","C01");
         for (String nome : new String[]{"ana","bia","muse"}) {
             when(decoder.decode(nome)).thenReturn(Jwt.withTokenValue(nome).header("alg","RS256")
                 .subject(nome.equals("muse") ? "ana" : nome)
@@ -58,5 +58,30 @@ class ApiTest {
                 {"ativos":6,"encerradosEmpresa":1,"reprovados":1,"reaproveitamento":1,
                  "naoInscritos":1,"propostasOuAprovacoes":1,"desistencias":1,"indefinidos":1}
                 """,true));
+    }
+    @Test
+    void importacao() throws Exception {
+        for (String nome : new String[]{"web","android"}) {
+            when(decoder.decode(nome)).thenReturn(Jwt.withTokenValue(nome).header("alg","RS256")
+                .subject("importador").claim("scope",nome.equals("web")?"vagas:importar":"vagas:editar").build());
+        }
+        var v = new java.util.ArrayList<>(java.util.Collections.nCopies(22,""));
+        v.set(0,"Empresa"); v.set(1,"Dev"); v.set(3,"SIM"); v.set(13,"V1"); v.set(14,"V00"); v.set(15,"C01");
+        var e = new java.util.ArrayList<>(java.util.Collections.nCopies(12,""));
+        e.set(0,"V1"); e.set(2,"E08"); e.set(8,"evento1");
+        String body = new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(
+            java.util.Map.of("vagas",java.util.List.of(v),"eventos",java.util.List.of(e)));
+        String url="/api/v1/importacoes";
+        String gravar=url+"?confirmar=true";
+        api.perform(post(gravar).header("Authorization","Bearer android").contentType("application/json").content(body))
+            .andExpect(status().isForbidden());
+        api.perform(post(gravar).header("Authorization","Bearer web").contentType("application/json").content(body.replace("E08","E99")))
+            .andExpect(status().isBadRequest());
+        for (int i=0;i<3;i++) {
+            api.perform(post(i==0?url:gravar).header("Authorization","Bearer web").contentType("application/json").content(body))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.novos").value(i==2?0:2));
+        }
+        api.perform(post(gravar).header("Authorization","Bearer web").contentType("application/json").content(body.replace("Dev","QA")))
+            .andExpect(status().isConflict());
     }
 }

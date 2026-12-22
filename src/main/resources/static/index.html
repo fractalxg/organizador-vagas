@@ -1,0 +1,1278 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,"><title>Trilha · Candidaturas</title>
+<style>
+*{box-sizing:border-box}body{--bg:#f5f6fa;--paper:white;--ink:#172244;--soft:#616b84;--line:#e1e5ee;--accent:#5140bf;--tint:#eeeaff;margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+body.dark{--bg:#111528;--paper:#1c2239;--ink:#eff1ff;--soft:#b5bed9;--line:#313957;--accent:#c2b6ff;--tint:#352f60;color-scheme:dark}
+header{background:#171e40;color:white}nav,main{width:min(1150px,92%);margin:auto}nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}nav{padding:17px 0}.brand{font-size:23px;letter-spacing:-1px;font-weight:800;display:flex;align-items:center;gap:10px;margin-right:auto}
+main{padding:34px 0}h1,h2,p{margin:0}h1{letter-spacing:-1.5px;font-size:clamp(29px,4vw,40px)}h2{font-size:18px;letter-spacing:-.4px}
+button,input,a{font:inherit;color:inherit;border:1px solid var(--line);border-radius:10px;padding:10px 15px;background:var(--paper);text-decoration:none}button,a{cursor:pointer;font-weight:600}button:hover,a:hover{outline:2px solid #9889ff}nav button{background:#2e3558;border:0}a{background:white;color:#171e40;font-size:14px}
+#info,p,small{color:var(--soft)}#info{margin:3px 0 24px;overflow-wrap:anywhere}
+#cards,#board{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+#cards button{text-align:left;padding:20px;border-radius:16px;font-weight:500;color:var(--soft)}
+strong{font-size:34px;color:var(--ink);display:block;letter-spacing:-1px}
+#cards button:first-child{background:#5140bf;color:white;border-color:#5140bf}
+#cards button:first-child strong{color:white}
+section,article{background:var(--paper);border:1px solid var(--line);border-radius:15px;padding:20px}
+section{margin-top:20px}#bars{display:flex;gap:4px;height:15px;margin:18px 0;border-radius:6px;overflow:hidden;background:var(--bg)}
+#legend{display:flex;gap:14px;flex-wrap:wrap}#legend button{padding:3px;border:0;color:var(--soft);font-weight:500;font-size:14px}
+i{display:inline-block;width:10px;height:10px;border-radius:4px;margin-right:7px}
+.active{background:var(--tint);color:var(--accent);outline:2px solid var(--accent)}
+.row h2{margin-right:auto}input{width:min(100%,290px)}#results{margin:20px 0 10px}
+.item{display:grid;grid-template-columns:1fr 1.4fr 1.1fr .8fr;align-items:center;gap:12px;padding:15px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.tag{color:var(--accent);background:var(--tint);padding:5px 10px;border-radius:8px;font-size:13px;width:fit-content}
+#board>div{min-width:0;border-radius:12px;padding:12px;background:var(--bg)}article{padding:14px;margin-top:10px;overflow-wrap:anywhere}article p{margin:6px 0 12px}article small{display:block;margin-top:12px}
+[hidden]{display:none!important}
+@media(max-width:800px){#cards,#board{grid-template-columns:repeat(2,1fr);gap:10px}.item{grid-template-columns:1fr 1fr}section{padding:15px}#cards button{padding:13px}nav{gap:8px}input{width:100%}}
+@media(max-width:510px){#board{grid-template-columns:1fr}.brand{font-size:19px}nav button,a{padding:8px;font-size:13px}}
+
+dialog{color:var(--ink);background:var(--paper);border:0;border-radius:18px;width:min(94%,490px);padding:24px;overflow-wrap:anywhere}
+dialog::backdrop{background:#12162a99}
+dialog label{display:block;margin:16px 0}dialog input{width:100%;display:block;margin-top:4px}
+.primary{background:#5140bf;color:white;border-color:#5140bf}
+.item button,article button{padding:6px 10px;font-size:13px}
+#feedback{margin-top:10px;color:var(--accent)}
+details{margin:15px 0}summary{cursor:pointer;color:var(--accent);font-weight:650}
+select,textarea{width:100%;padding:10px;font:inherit;background:var(--paper);color:inherit;border:1px solid var(--line);border-radius:10px}
+textarea{min-height:80px}details button{margin-top:12px}
+.download{display:block;margin:8px 0;overflow-wrap:anywhere}
+dialog{width:min(94%,590px)}dialog article p{white-space:pre-wrap}
+summary{padding:8px 0}dialog details+details{border-top:1px solid var(--line)}
+
+#analytics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}
+#analytics article{min-width:0;margin:0;padding:18px}
+.metric{display:grid;grid-template-columns:minmax(100px,1fr) 1fr 36px;gap:8px;align-items:center;margin:12px 0;font-size:14px}
+.metric b{text-align:right}progress{width:100%;accent-color:var(--accent)}
+#rate{color:var(--accent);font-size:24px;display:block;margin:10px 0}
+#month{width:auto}#dates,#months,#tech{max-height:300px;overflow:auto}
+.deadline{display:grid;gap:3px;width:100%;text-align:left;margin-top:8px;overflow-wrap:anywhere}
+.deadline span{font-weight:400}
+@media(max-width:720px){#analytics{grid-template-columns:1fr}}
+
+#performance{grid-column:1/-1;background:linear-gradient(120deg,#192245,#342d70);color:white}
+#performance select{color:var(--ink);width:auto;max-width:100%}
+#performance small{color:#dad9fa}
+#indicators{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:10px;margin:20px 0}
+#indicators button{background:#ffffff0d;color:white;text-align:left;border-color:#ffffff33;padding:14px;font-size:14px}
+#indicators button[aria-pressed=true]{background:#ffffff21;border-color:#90f1d1}
+#indicators strong{color:#98f5d3;font-variant-numeric:tabular-nums}
+#drill{display:grid;gap:6px;max-height:225px;overflow:auto}
+#drill button{text-align:left;background:#ffffff12;color:white;border:none;padding:10px}
+#drill button:hover{outline-offset:-2px}
+
+body:not(.dark){--bg:#f1f5f6;--accent:#116b61;--tint:#dcf6ef;--ink:#152c40;--soft:#536877}
+header{background:#102639;border-bottom:3px solid #62d5b4}
+nav button{background:#233e50}
+#cards button:first-child,.primary{background:#10695f;border-color:#10695f}
+#cards button,section,#analytics article{box-shadow:0 5px 16px #17374d08}
+#performance{background:linear-gradient(112deg,#11273b,#155955)}
+#target strong,#response strong{color:var(--accent)}
+#gridDays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;gap:5px;margin:10px 0 16px}
+#gridDays button{padding:9px 0;font-variant-numeric:tabular-nums}
+#gridDays span{color:var(--accent)}
+.company{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.company b{white-space:nowrap;color:var(--accent)}
+#companies,#waiting{max-height:260px;overflow:auto}
+#day,#age{width:auto;max-width:100%}
+#steps .metric{grid-template-columns:minmax(105px,1fr) 1.35fr 30px}
+#steps progress{appearance:none;height:18px;background:var(--bg);border:none;border-radius:5px;overflow:hidden}
+#steps progress::-webkit-progress-bar{background:var(--bg)}
+#steps progress::-webkit-progress-value{background:linear-gradient(90deg,#138579,#62d5b4)}
+#analytics h2{margin-bottom:8px}
+#settings{margin-top:10px}
+button svg{vertical-align:-4px;width:18px;height:18px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none;margin-right:7px}
+nav{gap:8px}nav [aria-current=page]{background:#c5f7e7;color:#102639}
+#settings{margin:0;padding:10px}#settings svg{margin:0;width:22px;height:22px}
+#tools{margin:16px 0}#tools button{flex:1 1 auto}
+#dist{padding:14px 18px}#bars{height:8px;margin:10px 0}#legend{gap:7px 14px}
+.datesFilter{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin-top:16px}
+.datesFilter label{font-size:13px;color:var(--soft);flex:1 1 145px;min-width:0}
+.datesFilter select,.datesFilter input{display:block;width:100%;min-width:0;margin-top:5px;font-size:14px;color:var(--ink)}
+#results{font-size:14px}#rows{display:grid;gap:10px}
+.item,#board .item{min-width:0;display:grid;grid-template-columns:minmax(125px,1.35fr) minmax(116px,1fr) minmax(240px,2fr) auto;align-items:center;gap:14px;border:1px solid color-mix(in srgb,var(--stage) 26%,var(--line));border-left:5px solid var(--stage);border-radius:14px;background:color-mix(in srgb,var(--stage) 10%,var(--paper));padding:16px;margin:0;box-shadow:none}
+.item small{margin:0;display:block}.item b{font-size:16px}.item button{text-align:left}
+.item .tag{display:inline-block;background:var(--paper);color:var(--ink);font-weight:600;margin-bottom:4px}
+.cardDates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;font-size:14px;font-variant-numeric:tabular-nums}
+#board{grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));align-items:start}
+#board .item{grid-template-columns:1fr;margin-top:10px;gap:9px;padding:12px}
+#performance{padding:24px}#indicators{margin:12px 0}
+#analytics{grid-template-columns:repeat(12,minmax(0,1fr))}
+#analytics article{grid-column:span 6}#analytics #performance{grid-column:1/-1}
+#analytics article:nth-child(6){grid-row:2;grid-column:1/7}
+#analytics article:nth-child(2){grid-row:2;grid-column:7/13}
+#analytics article:nth-child(5){grid-row:4;grid-column:1/7}
+#analytics article:nth-child(7){grid-row:4;grid-column:7/13}
+#analytics article h2{letter-spacing:-.5px;font-size:19px}
+#analytics progress{max-width:100%;min-width:0}
+#detail article p{overflow-wrap:anywhere}#detail .download{overflow-wrap:anywhere}
+@media(max-width:960px){.item{grid-template-columns:1fr 1fr}.item button{justify-self:start}.item .cardDates{grid-column:1/-1;grid-template-columns:repeat(4,1fr)}#board .cardDates{grid-template-columns:1fr 1fr}}
+@media(max-width:740px){#analytics{display:flex;flex-direction:column}#analytics article:nth-child(6){order:-1}#analytics #performance{order:-2}#indicators{grid-template-columns:1fr 1fr}#indicators button:first-child{grid-column:1/-1}
+nav .brand{flex:1 0 50%}#jobsTab,#showAnalytics{order:5;flex:1}#jobs .row h2{flex-basis:100%}#search{max-width:100%;width:100%}
+.item .cardDates{grid-template-columns:1fr 1fr}.item{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:13px}.item button{grid-column:1/-1}
+.datesFilter{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.datesFilter button{grid-column:1/-1}
+#cards button{font-size:13px}#cards strong{font-size:27px}
+#jobs{padding:12px}#heading{font-size:26px}main{padding-top:22px}}
+/* Fichas e histórico */
+#rows .item,#board .item{display:block;background:var(--paper);padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#rows .item:has(.expanded:not([hidden])),#board .item:has(.expanded:not([hidden])){border-color:#959cff;box-shadow:0 0 0 2px #797cff19}
+.item .jobHead{display:flex;width:100%;align-items:center;gap:15px;background:color-mix(in srgb,var(--stage) 4%,var(--paper));padding:16px 19px;border:0;text-align:left;font-weight:400}
+.jobHead:hover,.jobHead:focus-visible{outline-offset:-3px}
+.companyTitle{flex:1;min-width:0}.companyTitle b{display:block;font-size:16px;margin-top:3px}
+.companyLine,.state{display:flex;gap:7px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--soft)}
+.companyName,.availability,.jobHead .tag,.chevron{padding:3px 8px;border-radius:7px;background:var(--bg)}
+.companyName,.chevron{background:var(--tint);color:var(--accent);font-weight:650}
+.jobHead .tag{background:color-mix(in srgb,var(--stage) 15%,var(--paper));color:var(--ink);margin:0;font-size:12px}
+.companyLine svg{width:14px;height:14px;margin-right:4px;vertical-align:-2px}
+.chevron svg{margin:0}.jobHead[aria-expanded=true] .chevron svg{transform:rotate(180deg)}
+.expanded{border-top:1px solid var(--line);background:var(--bg);padding:8px 20px 20px}
+.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.fields>div,.eventCard,.jobDescription,.historyList{padding:13px 16px;background:var(--paper);border:1px solid var(--line);border-radius:9px}
+.fields small,.eventCard small{display:block;margin:0;color:var(--soft)}.fields b,.eventCard b{font-size:14px}
+.jobDescription b{display:block;margin-top:12px;font-size:14px}.jobDescription p,.eventCard p{white-space:pre-wrap;margin:3px 0;font-size:14px;color:var(--ink)}
+.notes{background:var(--bg);padding:10px;border-radius:6px}.external{display:inline-block;border:none;color:var(--accent);padding:0;background:none}
+.expanded label,.cvgrid label{display:block;margin:12px 0;font-size:14px}
+.expanded input,.cvgrid input{display:block;width:100%}
+.expanded details,.eventCard details{border:none;margin:8px 0}
+.expanded summary,.proof summary{display:inline-block;background:var(--paper);padding:7px 11px;border-radius:7px;border:1px solid var(--line);font-size:14px;color:var(--ink)}
+.proof,.eventActions{margin:8px 0}.proof summary,.cvLink{color:var(--accent)}
+.eventCard .row time{margin-left:auto;font-size:12px;color:var(--soft)}.eventCard .row{gap:5px}
+.eventCard .eventActions button,.eventCard .eventActions summary{font-size:13px;padding:5px 9px;font-weight:500}
+.eventActions .proof[open]{flex-basis:100%}.eventCard .audit summary{display:list-item;border:none;padding:0;font-size:13px}
+.danger,.eventCard .evError,#cvError{color:#c43946}.dark .danger,.dark .evError,.dark #cvError{color:#ffa6ab}
+#board .jobHead{flex-wrap:wrap}#board .state{order:3;width:100%}#board .fields{grid-template-columns:1fr}
+#board:has(.expanded:not([hidden])){grid-template-columns:1fr}
+#board .expanded{padding:10px}
+#modal:has(.historyList){width:min(94%,900px)}
+#modal .fields small{margin:0}
+#analytics .cohort{grid-column:1/-1;grid-row:2}
+#analytics article:nth-child(6),#analytics article:nth-child(2),#analytics article:nth-child(5),#analytics article:nth-child(7){grid-area:auto / span 6}
+#profileStats,.cvgrid,.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#profileStats{grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 20px}
+.miniMetric,#profileStats .miniMetric{padding:14px;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:14px;font-weight:500}
+.miniMetric strong{font-size:26px}.miniMetric small{margin:0}
+.skillRow{display:grid;grid-template-columns:minmax(80px,1fr) 1fr auto;gap:10px;text-align:left;align-items:center;width:100%;border:none;margin-top:4px}
+#skillReturn{max-height:215px;overflow:auto}
+#drill{max-height:135px}.split>div,.cvgrid article{min-width:0}
+.cvNotice,.score{padding:18px;border-radius:13px;background:#16364a;color:white}
+.score p,.score strong{color:#b9ffe7}.cvgrid article{padding:20px}.cvgrid label{font-weight:600}
+.cvgrid textarea{min-height:225px;margin-top:8px;line-height:1.5;font-weight:400}.cvgrid #cvDesc{min-height:255px}
+#cvFile{border:0;padding:8px 0}.drop{padding:15px;border:1px dashed var(--accent);border-radius:12px;background:var(--tint);cursor:pointer}
+#cvError{margin:12px 0}#cvPage{overflow-wrap:anywhere}#cvPage a{background:var(--paper);color:var(--accent)}
+@media(max-width:780px){#profileStats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cvgrid,.split{grid-template-columns:1fr}
+ .fields{grid-template-columns:1fr 1fr;gap:6px}.fields>div{padding:9px}
+ .jobHead{flex-wrap:wrap}.item .jobHead{padding:12px;gap:8px}.state{order:3;width:100%}
+ .expanded,.historyList,.eventCard,.jobDescription{padding:10px}
+ #cvTab,#jobsTab,#showAnalytics{order:5;flex:1 1 24%;font-size:13px;padding:10px 3px}
+ nav .brand{flex:1 0 45%}nav button svg{margin-right:3px;width:15px}
+ #analytics .cohort{order:-1}#analytics article:nth-child(6){order:0}
+}
+#cvRanking{max-height:410px;overflow:auto}
+.rankItem{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;margin-top:9px;gap:12px}
+.rankItem>b{color:var(--accent);white-space:nowrap}
+.rankItem small{font-weight:400;margin:4px 0}
+#cvAll,#cvClear{margin-top:6px}
+body:not(.dark) .jobHead .companyName,body:not(.dark) .jobHead .tag{color:#3c48ae;background:#edf1ff}
+body:not(.dark) .expanded{background:#f8faff}
+#analytics article.cohort{grid-column:1/-1}
+#profileStats strong{overflow-wrap:anywhere}
+</style>
+<header><nav><div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="#b7f8d5" d="M1 26V16H8V26ZM12 26V9H19V26ZM23 26V2H30V26Z"/></svg>Trilha</div>
+<button id="jobsTab" aria-current="page">Vagas</button>
+<button id="showAnalytics" aria-controls="analytics" hidden>Dashboard</button>
+<button id="cvTab" hidden>Currículo</button>
+<button id="settings" title="Configurações" aria-label="Configurações" hidden></button><a id="login" href="/oauth2/authorization/google" hidden>Entrar com Google</a>
+<form method="post" action="/logout" hidden><input type="hidden" name="_csrf"><button>Sair</button></form></nav></header>
+<main>
+<div class="row"><h1 id="heading" style="margin-right:auto">Minhas candidaturas</h1><button class="primary" id="newJob" hidden>＋ Nova vaga</button></div>
+<dialog id="modal" aria-labelledby="title"><div class="row"><h2 id="title"></h2><button id="closeModal">Fechar</button></div>
+<div id="detail"></div>
+<form id="create" hidden><label>Empresa<input required maxlength="500" id="company"></label>
+<label>Cargo<input required maxlength="500" id="role"></label>
+<button class="primary">Salvar vaga</button></form>
+<p role="alert" id="feedback"></p></dialog><div id="info" role="status">Carregando…</div>
+<div id="cvPage" hidden translate="no">
+ <div class="cvNotice"><b>Comparação local</b> · O currículo fica na memória desta página. Recarregar ou sair apaga o texto. Não enviamos o arquivo ao Drive ou à empresa.</div>
+ <div class="cvgrid">
+  <article>
+   <h2>1. Currículo</h2>
+   <label class="drop" id="drop">Escolha ou arraste o arquivo
+    <small>PDF com texto, DOCX ou TXT · até 5 MB</small>
+    <input id="cvFile" type="file" accept=".pdf,.docx,.txt">
+   </label>
+   <p id="cvState" role="status"></p>
+   <label>Confira o texto extraído ou cole seu currículo<textarea spellcheck="false" id="cvText" maxlength="80000" autocomplete="off" placeholder="Experiência, projetos, resultados, formação e competências…"></textarea></label>
+   <button id="cvAll">Comparar todas as vagas</button> <button id="cvClear">Limpar currículo</button>
+  </article>
+  <article>
+   <h2>2. Descrição da vaga</h2>
+   <select id="cvJob" aria-label="Escolha uma vaga"></select>
+   <label>Requisitos para comparar<textarea id="cvDesc" spellcheck="false" autocomplete="off" maxlength="40000" placeholder="Escolha uma vaga ou cole a descrição aqui. Alterar este campo não edita a vaga."></textarea></label>
+   <label>Outros termos para conferir, separados por vírgula<input id="cvExtras" maxlength="400" placeholder="Ex. Quarkus, Terraform, LGPD"></label>
+   <button class="primary" id="cvRun">Analisar compatibilidade</button>
+  </article>
+ </div>
+ <p role="alert" id="cvError"></p>
+ <article id="cvRanking" hidden></article><div id="cvResult" hidden></div>
+ <details><summary>Como interpretar esta análise de ATS</summary>
+ <p>Um ATS organiza currículos e processos de seleção. Cada ferramenta e empresa pode usar critérios diferentes. Aqui comparamos expressões de um vocabulário de tecnologia, seus sinônimos e os termos adicionais que você fornecer. Cada termo distinto tem o mesmo peso. A cobertura não mede proficiência, contexto, tempo de experiência nem probabilidade de contratação.</p>
+ <p>Confira se o texto está na ordem certa, principalmente quando há tabelas, colunas ou imagens. Destaque experiências reais que atendam aos requisitos. Não inclua habilidades que você não possui.</p>
+ <a class="download" target="_blank" rel="noreferrer" href="https://support.greenhouse.io/hc/en-us/articles/200989175-Unsuccessful-resume-parse">Greenhouse · Limitações de leitura</a>
+ <a class="download" target="_blank" rel="noreferrer" href="https://www.gupy.io/blog-do-emprego/boas-praticas-curriculo-gupy">Gupy · Boas práticas de currículo</a>
+ </details>
+</div>
+<div id="cards"></div>
+<div hidden id="parking"><div id="tools" class="row"><button hidden id="sync">Google Sheets</button><button hidden id="refresh">Atualizar</button><button id="theme">Tema escuro</button></div></div><p id="analyticsError" role="status"></p>
+<div id="analytics" hidden>
+<article id="performance">
+<div class="row"><h2>Desempenho das candidaturas</h2><button id="musePrompt" style="color:var(--ink)" onclick="prepararMuse()">Preparar pergunta para o Muse</button><select id="period" aria-label="Mês de inscrição"></select></div>
+<small>Escolha um indicador para ver as vagas. As taxas consideram as inscrições do período selecionado.</small>
+<div id="indicators"></div><div id="drill"></div>
+</article>
+<article><h2>Meta da semana</h2><div id="target"></div><div id="comparisons"></div><small>Períodos atuais até hoje, comparados aos anteriores completos. A semana começa na segunda.</small></article>
+<article><h2>Tempo médio de resposta</h2><div id="response"></div><h2>Retorno por empresa</h2><div id="companies"></div></article>
+<article><div class="row"><h2>Sem retorno</h2><select id="age" aria-label="Espera mínima"><option value="7">7 dias ou mais</option><option value="15">15 dias ou mais</option><option value="30">30 dias ou mais</option></select></div><div id="waiting"></div></article>
+<article><div class="row"><h2>Calendário</h2><input type="date" id="day" aria-label="Dia do calendário"></div><div id="gridDays"></div><div id="appointments"></div><button class="primary" id="addEvent" hidden>＋ Agendar compromisso</button></article>
+<article><h2>Funil de inscrições</h2><b id="rate"></b><div id="steps"></div>
+<small>Retornos incluem marcações do legado, etapas liberadas, pedidos de informação, entrevistas e decisões. Confirmação automática isolada não conta. Uma proposta pode ocorrer sem entrevista registrada.</small></article>
+<article><div class="row"><h2>Agenda de prazos</h2><select id="month" aria-label="Mês dos prazos"></select></div><div id="dates"></div></article>
+<article><h2>Inscrições por mês</h2><div id="months"></div><small id="missing"></small></article>
+<article><h2>Tecnologias nas vagas</h2><div id="tech"></div><small id="coverage"></small></article>
+<article class="cohort"><h2>Resultados por mês de inscrição</h2>
+<p>Os indicadores abaixo seguem o período selecionado acima. Clique nas linhas para conferir as vagas.</p>
+<div id="profileStats"></div><div class="split"><div><h2>Retorno por tecnologia</h2><div id="skillReturn"></div><small>Retornos sobre inscrições com o termo na descrição. Uma vaga pode contar em várias tecnologias.</small></div>
+<div><h2>Tempo sem retorno</h2><div id="ages"></div><small>Inscrições sem resposta com data válida. Cada uma aparece em uma única faixa.</small></div></div>
+<small>Os demais painéis mostram o histórico completo.</small></article>
+</div>
+<section id="dist"><div class="row"><h2>Distribuição por etapa</h2><button id="clear">Ver todas</button></div>
+<div id="bars"></div><div id="legend"></div></section>
+<section id="jobs"><div class="row"><h2>Oportunidades</h2><input id="search" type="search" placeholder="Buscar empresa ou cargo" aria-label="Buscar empresa ou cargo"><button id="list">Lista</button><button id="kanban">Kanban</button></div>
+<div class="datesFilter">
+<label>Filtrar por<select id="dateKind"><option value="cadastro">Cadastro</option><option value="inscricao">Candidatura</option><option value="atualizacao">Atualização</option><option value="prazo">Prazo</option></select></label>
+<label>De<input type="date" id="from"></label><label>Até<input type="date" id="until"></label>
+<label>Ordenar<select id="sort"><option value="desc">Mais recentes</option><option value="asc">Mais antigas</option><option value="name">Empresa A–Z</option></select></label>
+<button id="resetDates">Limpar filtros</button></div>
+<p id="results" aria-live="polite"></p><div id="rows"></div><div id="board" hidden></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const names=['Sem inscrição','Aguardando retorno','Em análise','Etapa aberta','Etapa concluída','Entrevista','Aprovação ou proposta','Reprovada','Desistência','Indefinida','Encerrada pela empresa','Após entrevista','Reaproveitamento'];
+const stages=['A avaliar','Em andamento','Entrevistas','Propostas','Finalizadas','Reaproveitamento','Indefinidas'];
+const colors=['#9aa6bc','#7964eb','#139988','#d39921','#db717a','#478cd4','#888'];
+const demo=['Orbe','Pinho','Estúdio Lume','Via Clara','Bambu','Farol','Nuvia','Ponto Norte','Arco','Oliva','Sabiá','Jatobá'].map((empresa,i)=>({
+ empresa,cargo:['Dev Java Jr.','Backend · Spring Boot','Android · Kotlin','Engenharia de software'][i%4],
+ status:'C'+String([3,5,1,11,2,6,1,4,7,0,10,12][i]).padStart(2,'0'),disponibilidade:i===10?'V02':i%3?'V01':'V00'
+}));
+let data=[],filter='',kanban=false;
+function stage(v){
+ if(v.inscrito===false)return 0;
+ return [0,1,1,1,1,2,3,4,4,6,4,2,5][Number(v.status.slice(1))]??6;
+}
+function add(parent,tag,value,css=''){
+ const el=document.createElement(tag);el.textContent=value;el.className=css;parent.append(el);return el;
+}
+function pick(parent,label,key,count){
+ const b=add(parent,'button',label,filter===key?'active':'');
+ b.setAttribute('aria-pressed',filter===key);
+ if(count!==undefined)add(b,'strong',count);
+ b.onclick=()=>{filter=filter===key?'':key;render()};
+ return b;
+}
+const groups={'Todas':()=>true,'Processos ativos':v=>[1,2].includes(stage(v)),'Em entrevista':v=>stage(v)===2,'Propostas ou aprovações':v=>stage(v)===3};
+const paths={
+ cvTab:'M5 3h10l4 4v14H5z M14 3v6h5 M9 13h6 M9 17h6',
+ empresa:'M5 21V3h14v18 M9 21v-5h6v5 M9 7h1 M14 7h1 M9 11h1 M14 11h1',
+ calendar:'M4 5h16v16H4z M4 10h16 M8 3v4 M16 3v4 M9 15h6 M12 12v6',
+ down:'M6 9l6 6 6-6',
+ settings:'M10 3h4l1 3 3-1 2 3-2 3v2l2 3-2 3-3-1-1 3h-4l-1-3-3 1-2-3 2-3v-2L4 8l2-3 3 1z M15 12a3 3 0 1 0-6 0 3 3 0 1 0 6 0',
+ jobsTab:'M3 7h18v13H3z M8 7V4h8v3 M3 12h18 M12 11v3',
+ showAnalytics:'M3 3v18h18 M8 16v-4 M13 16V6 M18 16V9',
+ list:'M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11',
+ kanban:'M3 4h5v15H3z M10 4h5v9h-5z M17 4h4v12h-4z',
+ sync:'M4 3h16v18H4z M4 9h16M4 15h16M10 9v12',
+ refresh:'M20 11a8 8 0 1 0-2 7 M20 4v7h-7',
+ open:'M4 5h16v15H4z M8 10h8M8 15h5',theme:'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12'
+};
+function icon(b,k){
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+ const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',paths[k]);svg.append(path);b.prepend(svg);
+}
+for(const key of Object.keys(paths))if($(key))icon($(key),key);
+
+function render(){
+ if(!$("cvPage").hidden)opcoesCv();
+ for(const id of ['cards','bars','legend','rows','board'])$(id).replaceChildren();
+ for(const [label,test] of Object.entries(groups))pick($('cards'),label,label,data.filter(test).length);
+ stages.forEach((s,i)=>{
+  const n=data.filter(v=>stage(v)===i).length;
+  if(!n)return;
+  const bar=add($('bars'),'div','');bar.style.flex=n;bar.style.background=colors[i];
+  const btn=pick($('legend'),s+' · '+n,s);
+  const dot=document.createElement('i');dot.style.background=colors[i];btn.prepend(dot);
+ });
+ const text=$('search').value.toLowerCase().trim();
+ const tipo=$('dateKind').value,de=$('from').value,ate=$('until').value;
+ const visible=data.filter(v=>(!filter||(groups[filter]?groups[filter](v):stages[stage(v)]===filter))&&
+  (v.empresa+' '+v.cargo).toLowerCase().includes(text)&&(!(de||ate)||(v[tipo]&&(!de||v[tipo]>=de)&&(!ate||v[tipo]<=ate))));
+ visible.sort((a,b)=>{
+  if($('sort').value==='name')return a.empresa.localeCompare(b.empresa,'pt-BR');
+  if(!a[tipo]||!b[tipo])return Number(!!b[tipo])-Number(!!a[tipo]);
+  return a[tipo].localeCompare(b[tipo])*($('sort').value==='desc'?-1:1)
+ });
+ $('results').textContent=de&&ate&&de>ate?'A data inicial deve ser anterior ou igual à final.':(filter||'Todas')+' · '+visible.length+' de '+data.length+(visible.length?'':' · Nenhuma oportunidade encontrada');
+ $('rows').hidden=kanban;$('board').hidden=!kanban;
+ $('list').className=kanban?'':'active';$('kanban').className=kanban?'active':'';
+ function item(parent,v){
+  cartao(parent,v);
+ }
+ if(!kanban)visible.forEach(v=>item($('rows'),v));
+ else stages.forEach((s,i)=>{
+   const vs=visible.filter(v=>stage(v)===i);if(!vs.length)return;
+   const col=add($('board'),'div','');col.style.borderTop='4px solid '+colors[i];
+   add(col,'b',s+' · '+vs.length);vs.forEach(v=>item(col,v));
+ });
+}
+for(const id of ['from','until','dateKind','sort'])$(id).onchange=render;
+$('resetDates').onclick=()=>$('clear').click();
+$('clear').onclick=()=>{$('from').value=$('until').value='';$('sort').value='desc';$('dateKind').value='cadastro';filter='';$('search').value='';render()};
+$('search').oninput=render;
+$('kanban').onclick=()=>{kanban=true;render()};
+$('list').onclick=()=>{kanban=false;render()};
+$('theme').onclick=()=>{$('theme').textContent=document.body.classList.toggle('dark')?'Tema claro':'Tema escuro';icon($('theme'),'theme')};
+async function start(){
+ const offline=location.protocol==='file:';
+ try{
+  const response=offline?null:await fetch('/painel/dados',{cache:'no-store',redirect:'error'});
+  if(offline||response.status===401){
+   data=demo;simulated=true;$('newJob').hidden=false;$('login').hidden=offline;
+   $('info').textContent=(location.search.includes('erro=login')?'Falha no login. ':'')+'Demonstração · Dados fictícios · Alterações duram até recarregar';
+  }else{
+   if(!response.ok)throw Error();
+   const d=await response.json();data=d.vagas;$('showAnalytics').hidden=!d.vinculada;csrf=d.csrf;$('newJob').hidden=!d.vinculada;
+   $('settings').hidden=false;
+   $('sync').hidden=d.email!=='Base local';
+   $('refresh').hidden=$('cvTab').hidden=!d.vinculada;
+   if(!$('sync').hidden){
+    $('settings').hidden=false;$('addEvent').hidden=false;
+    central().catch(()=>$('analyticsError').textContent='Configurações indisponíveis.');
+    const retorno=location.search==='?sheets=ok';
+    if(retorno){history.replaceState(null,'','/');$('sync').click()}
+    atualizarSync(retorno);setInterval(()=>atualizarSync(false),5000);
+   }
+   $('info').textContent=(d.email||'Conta Google')+(d.vinculada?(d.email==='Base local'?' · Sincronização manual':' · Sem sincronização'):' · Conta ainda sem vínculo com uma base');
+   document.querySelector('nav form').hidden=false;document.querySelector('[name=_csrf]').value=d.csrf;
+  }
+ }catch{$('info').textContent='Falha ao carregar a sessão. Recarregue a página.'}
+ render();
+ if(location.hash==='#curriculo'&&!$('cvTab').hidden)$('cvTab').click();
+ else if(location.hash!=='#vagas'&&!$('showAnalytics').hidden)$('showAnalytics').click();
+}
+let simulated=false,csrf;
+function modal(title,create){
+ $('parking').append($('tools'));
+ $('title').textContent=title;$('create').hidden=!create;
+ $('detail').replaceChildren();$('feedback').textContent='';$('modal').showModal();
+}
+$('closeModal').onclick=()=>$('modal').close();
+$('newJob').onclick=()=>{$('create').reset();modal('Nova vaga',true)};
+async function save(path,body){
+ const r=await fetch('/painel/vagas'+path,{method:'POST',redirect:'error',
+  headers:{'Content-Type':'application/json','X-CSRF-TOKEN':csrf},body:JSON.stringify(body)});
+ if(!r.ok)throw Error(r.status===409?'Registro duplicado ou etapa alterada. Atualize a página e confira o histórico.':'Não foi possível salvar. Verifique a sessão.');
+}
+async function finish(){
+ $('modal').close();$('clear').click();
+ if(!simulated){if($('analytics').hidden)history.replaceState(null,'','#vagas');location.reload()}
+}
+$('create').onsubmit=async e=>{
+ e.preventDefault();
+ const empresa=$('company').value.trim(),cargo=$('role').value.trim();
+ const norm=s=>s.toLowerCase().replace(/\s+/g,' ');
+ if(!empresa||!cargo){$('feedback').textContent='Preencha os dois campos.';return}
+ if(data.some(v=>norm(v.empresa)===norm(empresa)&&norm(v.cargo)===norm(cargo))){
+  $('feedback').textContent='Esta vaga já existe.';return;
+ }
+ try{
+  if(simulated)data.unshift({empresa,cargo,status:'C00',disponibilidade:'V00',local:true,inscrito:false,events:[]});
+  else await save('',{empresa,cargo});
+  finish();
+ }catch(err){$('feedback').textContent=err.message}
+};
+let request=0;
+const tipos={E01:'Confirmação automática',E02:'Etapa desbloqueada',E03:'Etapa concluída',E04:'Entrevista',E05:'Aprovação ou proposta',E06:'Reprovação',E07:'Anúncio encerrado',E08:'Atualização manual',E09:'Solicitação de informação',E10:'Mudança de status'};
+function eventForm(box,v,events){
+ const panel=add(box,'details','');
+ add(panel,'summary','Registrar atualização');
+ const form=add(panel,'form','');
+ function campo(nome,tag='input',tipo){
+  const el=add(add(form,'label',nome),tag,'');if(tipo)el.type=tipo;return el;
+ }
+ const type=campo('Tipo de evento','select');
+ const pendentes=new Map();
+ for(const e of events){
+  if(e.situacao==='EXCLUÍDO')continue;
+  const nome=e.descricao.trim().toLowerCase().replace(/\s+/g,' ');
+  if(e.codigo==='E02'&&e.conclusao!=='Confirmada')pendentes.set(nome,e.descricao);
+  if(e.codigo==='E03'&&e.conclusao==='Confirmada')pendentes.delete(nome);
+ }
+ for(const [k,t] of Object.entries(tipos)){
+  if(v.inscrito===false&&!['E07','E08'].includes(k))continue;
+  if(['C06','C07','C08','C10','C12'].includes(v.status)&&['E02','E03','E04'].includes(k))continue;
+  type.add(new Option(k+' · '+t,k));
+ }
+ type.value='E08';
+ const alvo=campo('Alterar situação','select');
+ const etapa=campo('Etapa pendente','select');
+ for(const t of pendentes.values())etapa.add(new Option(t,t));
+ const desc=campo('Descrição','textarea');desc.maxLength=2000;
+ const prazo=campo('Prazo ou data da entrevista','input','date');
+ const acao=campo('Próxima ação');acao.maxLength=500;
+ const proof=campo('Links de evidência · um por linha','textarea');proof.maxLength=40000;
+ const files=campo('Anexos · até 5 arquivos, 5 MB cada e 10 MB no total','input','file');
+ files.accept='.png,.jpg,.jpeg,.gif,.webp,.txt,.pdf';files.multiple=true;files.parentElement.hidden=simulated;
+ const message=add(form,'p','');
+ function regras(){
+  const k=type.value,fechado=alvo.value==='C10',usar=k==='E03'&&!alvo.value&&pendentes.size>0;
+  etapa.parentElement.hidden=!usar;desc.parentElement.hidden=usar;desc.required=!usar;
+  prazo.disabled=acao.disabled=fechado;
+  if(fechado)prazo.value=acao.value='';
+  proof.required=!!(alvo.value||['E05','E06','E10'].includes(k))&&!files.files.length;
+  message.textContent=(k==='E07'&&!fechado?'Apenas o anúncio será encerrado. ':'')+
+   (proof.required?'Inclua pelo menos um link ou arquivo. ':'')+'Até 10 links HTTP ou HTTPS. Arquivos aguardam a autorização do Drive para sincronizar.';
+ }
+ type.onchange=()=>{
+  alvo.replaceChildren(new Option(type.value==='E03'?'Concluir etapa':'Manter situação',''));
+  if(v.inscrito!==false&&['E07','E10'].includes(type.value)&&!['C06','C07','C08','C12'].includes(v.status))alvo.add(new Option('Encerrada pela empresa','C10'));
+  if(type.value==='E10')alvo.add(new Option('Reaproveitamento','C12'));
+  if(type.value==='E03'&&(v.entrevista||v.status==='C05'||events.some(e=>e.codigo==='E04'&&e.situacao!=='EXCLUÍDO')))alvo.add(new Option('Após entrevista','C11'));
+  alvo.parentElement.hidden=alvo.options.length<2;regras();
+ };
+ alvo.onchange=files.onchange=regras;type.onchange();
+ const submit=add(form,'button','Salvar evento','primary');
+ const error=add(form,'p','');error.setAttribute('role','alert');
+ form.onsubmit=async e=>{
+  e.preventDefault();
+  const codigo=type.value,descricao=etapa.parentElement.hidden?desc.value.trim():etapa.value,evidencia=proof.value.trim();
+  const anexos=[...files.files],links=evidencia.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  if(!descricao||(proof.required&&!evidencia)){error.textContent='Preencha os campos obrigatórios.';return}
+  if(links.length>10||links.some(x=>!/^https?:\/\/[^\s]+$/i.test(x)||x.length>4000)){error.textContent='Use até dez links válidos, um por linha.';return}
+  if(anexos.length>5||anexos.some(f=>!f.size||f.size>5242880)||anexos.reduce((n,f)=>n+f.size,0)>10485760){error.textContent='Confira os tamanhos e a quantidade de arquivos.';return}
+  const pedido={codigo,descricao,evidencia,versao:v.versao,prazo:prazo.value,acao:acao.value,destino:alvo.value};
+  submit.disabled=true;
+  try{
+   if(simulated){v.events??=[];v.events.push({...pedido,data:new Date().toLocaleString('pt-BR')})}
+   else if(anexos.length){
+    const body=new FormData();body.append('pedido',new Blob([JSON.stringify(pedido)],{type:'application/json'}));
+    for(const f of anexos)body.append('arquivos',f);
+    const r=await fetch('/painel/vagas/'+v.id+'/eventos',{method:'POST',body,redirect:'error',headers:{'X-CSRF-TOKEN':csrf}});
+    if(!r.ok)throw Error('Confira a etapa, os arquivos e a versão da vaga.');
+   }else await save('/'+v.id+'/eventos',pedido);
+   finish();
+  }catch(err){error.textContent=err.message;submit.disabled=false}
+ };
+}
+function editor(panel,title,action){
+ const section=add(panel,'details','');
+ add(section,'summary',title);
+ const form=add(section,'form','');
+ const submit=add(form,'button','Salvar','primary');
+ const error=add(form,'p','');error.setAttribute('role','alert');
+ form.onsubmit=async e=>{
+  e.preventDefault();submit.disabled=true;
+  try{await action(Object.fromEntries(new FormData(form)));finish()}
+  catch(err){error.textContent=err.message;submit.disabled=false}
+ };
+ return (key,label,value='',type='text',limit=500)=>{
+  const wrap=document.createElement('label');wrap.textContent=label;
+  const field=add(wrap,type==='textarea'?'textarea':'input','');
+  if(type!=='textarea')field.type=type;
+  field.name=key;field.value=value;field.maxLength=limit;
+  form.insertBefore(wrap,submit);return field;
+ };
+}
+function ficha(box,v,f){
+ const c=f.campos;
+ const prazo=c.prazo?.replace(/^(\d\d)\/(\d\d)\/(\d{4})$/,'$3-$2-$1')||'';
+ const field=editor(box,'Editar vaga e próximos passos',async({empresa,cargo,...campos})=>{
+  if(!empresa.trim()||!cargo.trim())throw Error('Informe a empresa e o cargo.');
+  if(simulated)Object.assign(v,{empresa,cargo,campos});
+  else await save('/'+v.id+'/ficha',{versao:v.versao,vaga:{empresa,cargo},campos});
+ });
+ field('empresa','Empresa',v.empresa).required=true;
+ field('cargo','Cargo',v.cargo).required=true;
+ field('link','Link da vaga',c.link,'url',4000);
+ field('acao','Próxima ação',c.acao);
+ const iso=/^\d{4}-\d{2}-\d{2}$/.test(prazo);
+ field('prazo','Prazo'+(prazo&&!iso?' (dd/mm/aaaa)':''),prazo,(!prazo||iso)?'date':'text',100);
+ field('descricao','Descrição completa',c.descricao,'textarea',20000);
+ field('observacoes','Observações',c.observacoes,'textarea',10000);
+ if(simulated)return;
+ for(const a of f.arquivos.filter(x=>!x.evento)){
+  const link=add(box,'a','Baixar · '+a.nome,'download');
+  link.href='/painel/vagas/'+v.id+'/anexos/'+a.id;
+  if(!$('sync').hidden)acao(box,'Sincronizar este arquivo com o Drive',async()=>{
+   await save('/'+v.id+'/anexos/'+a.id+'/sincronizar?versao='+v.versao,{});finish();
+  });
+ }
+ const upload=editor(box,'Anexar arquivo',async({arquivo})=>{
+  if(!arquivo.size||arquivo.size>5242880)throw Error('Selecione um arquivo de até 5 MB.');
+  const body=new FormData();body.append('arquivo',arquivo);body.append('versao',v.versao);
+  const r=await fetch('/painel/vagas/'+v.id+'/anexos',{method:'POST',body,headers:{'X-CSRF-TOKEN':csrf},redirect:'error'});
+  if(!r.ok)throw Error('Falha ao salvar. Confira o formato e atualize a página.');
+ });
+ const file=upload('arquivo','PDF, PNG, JPG ou TXT · até 5 MB','','file');
+ file.required=true;file.accept='.pdf,.png,.jpg,.jpeg,.txt';
+}
+function dataBr(d){
+ if(!d)return 'Não informada';
+ if(/^\d{4}-\d\d-\d\dT/.test(d))return new Date(d).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});
+ return d.replace(/^(\d{4})-(\d\d)-(\d\d)$/,'$3/$2/$1');
+}
+function cartao(parent,v){
+ const row=add(parent,'article','','item');row.style.setProperty('--stage',colors[stage(v)]);
+ const open=add(row,'button','','jobHead');open.setAttribute('aria-expanded','false');
+ const cell=add(open,'span','','companyTitle'),line=add(cell,'span','','companyLine');
+ const company=add(line,'span',v.empresa,'companyName');icon(company,'empresa');
+ const stamp=add(line,'span','Criado em '+dataBr(v.criadoEm||v.cadastro));icon(stamp,'calendar');
+ add(cell,'b',v.cargo);
+ const state=add(open,'span','','state');
+ add(state,'span',names[Number(v.status.slice(1))]||v.status,'tag');
+ add(state,'span',({V01:'Aberta',V02:'Encerrada'})[v.disponibilidade]||'Não verificada','availability');
+ icon(add(open,'span','','chevron'),'down');
+ const box=add(row,'div','','expanded');box.hidden=true;
+ open.onclick=()=>{
+  const abrir=box.hidden;
+  for(const other of document.querySelectorAll('.expanded:not([hidden])')){
+   other.hidden=true;other.previousElementSibling.setAttribute('aria-expanded','false');other.replaceChildren();
+  }
+  if(!abrir){++request;return}
+  box.hidden=false;open.setAttribute('aria-expanded','true');details(v,box);
+ };
+}
+function provas(box,raw,files,v){
+ if(!raw&&!files.length)return;
+ const pane=add(box,'details','','proof');add(pane,'summary','Evidências');
+ for(const url of (raw||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean)){
+  if(!/^https?:\/\/\S+$/i.test(url)){add(pane,'p',url);continue}
+  const a=add(pane,'a',url.startsWith('https://drive.google.com/file/d/')?'Abrir no Google Drive':url,'download');
+  a.href=url;a.target='_blank';a.rel='noopener noreferrer';
+ }
+ for(const f of files){
+  const a=add(pane,'a','Baixar · '+f.nome+(f.drive?'':' · Envio pendente'),'download');
+  a.href='/painel/vagas/'+v.id+'/anexos/'+f.id;
+ }
+}
+function auditoria(item,ev,f){
+ let registros=[];
+ if(ev.auditoria)try{registros=[].concat(JSON.parse(ev.auditoria)).filter(Boolean)}catch{registros=[ev.auditoria]}
+ const ajustes=f.revisoes.filter(a=>a.evento===ev.id);
+ if(!registros.length&&!ajustes.length)return;
+ const log=add(item,'details','','audit');add(log,'summary','Histórico de alterações');
+ for(const a of registros){
+  if(Array.isArray(a.anterior)){
+   add(log,'b',[a.operacao,dataBr(a.data)].join(' · '));
+   add(log,'p',[a.anterior[3],a.anterior[5],a.anterior[6],a.acao].filter(Boolean).join('\n'));
+  }else add(log,'p',typeof a==='string'?a:JSON.stringify(a,null,2));
+ }
+ for(const a of ajustes)add(log,'p',dataBr(a.data)+' · Correção local · '+a.descricao);
+}
+function blocoEventos(box,events,f,v){
+ const lista=add(box,'article','','historyList');add(lista,'h2','Histórico de eventos');
+ if(!events.length)add(lista,'p','Nenhum evento registrado.');
+ for(const ev of [...events].reverse()){
+  const item=add(lista,'article','','eventCard');
+  const head=add(item,'div','','row');
+  add(head,'b',tipos[ev.codigo]||ev.codigo);add(head,'time',dataBr(ev.data));
+  add(item,'p',ev.descricao);add(item,'small',[ev.fonte,ev.conclusao,ev.situacao==='EXCLUÍDO'?'Excluído':''].filter(Boolean).join(' · '));
+  if(ev.prazo||ev.acao)add(item,'p',[ev.prazo&&dataBr(ev.prazo),ev.acao].filter(Boolean).join(' · '));
+  const actions=add(item,'div','','row eventActions');
+  const error=add(item,'p','','evError');error.setAttribute('role','alert');
+  const revise=async(excluir,campos={})=>{
+   if(!confirm(excluir?'Excluir este evento do histórico ativo e recalcular a vaga? O registro de auditoria será mantido. A mudança será sincronizada.':'Salvar e sincronizar a alteração deste evento?'))return false;
+   await save('/'+v.id+'/revisar',{evento:ev.id,versao:v.versao,excluir,...campos});
+   finish();return true;
+  };
+  if(!simulated&&ev.situacao!=='EXCLUÍDO'){
+   const edit=add(actions,'button','Editar'),remove=add(actions,'button','Excluir','danger');
+   const form=add(item,'form','','editEvent');form.hidden=true;
+   edit.onclick=()=>{form.hidden=!form.hidden;edit.textContent=form.hidden?'Editar':'Cancelar'};
+   remove.onclick=async()=>{try{await revise(true)}catch{error.textContent='Não foi possível excluir. Verifique se o evento sustenta o status atual, tem anexos pendentes ou foi alterado.'}};
+   for(const [k,n,max] of [['descricao','Descrição',2000],['evidencia','Links de evidência · um por linha',45000],['prazo','Prazo',100],['acao','Próxima ação',500]]){
+    const el=add(add(form,'label',n),k==='prazo'||k==='acao'?'input':'textarea','');
+    el.value=ev[k]||'';el.name=k;el.maxLength=max;el.required=k==='descricao';
+   }
+   add(form,'button','Salvar alterações','primary');
+   form.onsubmit=async e=>{e.preventDefault();try{await revise(false,Object.fromEntries(new FormData(form)))}catch{error.textContent='Confira descrição, prazo, links e anexos pendentes. Atualize a vaga se houver conflito.'}};
+  }
+  provas(actions,ev.evidencia,(f.arquivos||[]).filter(x=>x.evento===ev.id),v);
+  auditoria(item,ev,f);
+ }
+}
+function resumoFicha(box,v,f,events){
+ const c=f.campos,info=add(box,'article','','jobDescription');
+ if(/^https?:\/\/\S+$/i.test(c.link||'')){
+  const a=add(info,'a','Abrir link da vaga','external');a.href=c.link;a.target='_blank';a.rel='noopener noreferrer';icon(a,'open');
+ }
+ add(info,'b','Descrição da vaga');add(info,'p',c.descricao||'Descrição não informada.');
+ add(info,'b','Observações');add(info,'p',c.observacoes||'Sem observações.','notes');
+ const grid=add(box,'div','','fields');
+ const ultimo=events.filter(e=>e.situacao!=='EXCLUÍDO').at(-1);
+ for(const [k,x] of [['ID',v.chave||v.id],['Inscrição',dataBr(v.inscricao)],['Última atualização',dataBr(v.atualizadoEm||ultimo?.data||v.atualizacao)],['Fonte',v.fonte||ultimo?.fonte],['Prazo',c.prazo?dataBr(c.prazo):'Não informado'],['Próxima ação',c.acao]]){
+  const field=add(grid,'div','');add(field,'small',k);add(field,'b',x||'—');
+ }
+ provas(box,v.evidencia||ultimo?.evidencia,[],v);
+ if(!simulated)add(box,'button','Comparar com meu currículo','cvLink').onclick=()=>abrirAnalise(v,c.descricao);
+}
+
+async function details(v,inline){
+ const n=++request;
+ if(!inline)modal(v.empresa,false);
+ const box=inline||$('detail');box.replaceChildren();
+ if(!inline)add(box,'p',v.cargo+' · '+names[Number(v.status.slice(1))]);
+ const falha=add(box,'p','','evError');falha.setAttribute('role','alert');
+ if(v.status==='C00' && v.disponibilidade!=='V02'){
+  add(box,'button','Confirmar candidatura realizada','primary').onclick=async()=>{
+   try{
+    if(simulated){
+     v.status='C01';v.inscrito=true;v.events.push({codigo:'E08',descricao:'Candidatura realizada',data:new Date().toLocaleString('pt-BR')});
+    }else await save('/'+v.id+'/confirmacao',{versao:v.versao});
+    finish();
+   }catch(err){falha.textContent=err.message}
+  };
+ }
+ try{
+  let events=v.events||[], f={campos:v.campos||{},revisoes:[]};
+  if(!simulated){
+   const r=await fetch('/painel/vagas/'+v.id+'/historico',{redirect:'error'});
+   if(!r.ok)throw Error();
+   events=await r.json();
+   const response=await fetch('/painel/vagas/'+v.id+'/ficha',{redirect:'error'});
+   if(!response.ok)throw Error();
+   f=await response.json();
+   if(f.versao!==v.versao){if(n===request)falha.textContent='Vaga alterada. Atualize a página.';return}
+  }
+  if(n!==request)return;
+  resumoFicha(box,v,f,events);
+  eventForm(box,v,events);
+  ficha(box,v,f);
+  blocoEventos(box,events,f,v);
+  if(!$('sync').hidden)acao(box,'Mover para a lixeira',()=>mover(v,true),'danger');
+ }catch{if(n===request)falha.textContent='Falha ao carregar o histórico.'}
+}
+function plot(id,pairs,base){
+ const area=$(id);area.replaceChildren();
+ if(!pairs.length)add(area,'p','Sem registros para exibir.');
+ for(const [label,count] of pairs){
+  const line=add(area,'div','','metric');
+  add(line,'span',label);
+  const bar=add(line,'progress','');bar.max=base||1;bar.value=count;bar.setAttribute('aria-label',label);
+  add(line,'b',count);
+ }
+}
+function retrato(lista,porId){
+ const root=$('profileStats');root.replaceChildren();
+ const contagem=lista.length;
+ const taxas=(n,d)=>d?(n/d).toLocaleString('pt-BR',{style:'percent',maximumFractionDigits:1}):'—';
+ const tempos=lista.filter(x=>x.dia&&x.primeiraResposta&&x.primeiraResposta>=x.dia&&x.primeiraResposta<=hoje()).map(x=>(Date.parse(x.primeiraResposta)-Date.parse(x.dia))/diaMs).sort((a,b)=>a-b);
+ const n=tempos.length,mediana=n?(tempos[Math.floor(n/2)]+tempos[Math.floor((n-1)/2)])/2:null;
+ const confirmacoes=lista.filter(x=>x.automatica&&!x.retorno);
+ const entrevistas=lista.filter(x=>x.entrevista),ofertas=entrevistas.filter(x=>x.proposta);
+ const atrasadas=lista.filter(x=>{const v=porId.get(x.id);return v&&[1,2].includes(stage(v))&&v.prazo&&v.prazo<hoje()});
+ for(const [nome,valor,dica,grupo] of [
+  ['Mediana de resposta',n?mediana.toLocaleString('pt-BR')+' dias':'—',n+' retornos datados',null],
+  ['Só confirmação automática',confirmacoes.length,taxas(confirmacoes.length,contagem)+' das inscrições',confirmacoes],
+  ['Entrevistas com proposta',taxas(ofertas.length,entrevistas.length),ofertas.length+' de '+entrevistas.length+' com ambas as etapas',ofertas],
+  ['Prazos vencidos',atrasadas.length,'Processos ativos',atrasadas]]){
+  const b=add(root,grupo?'button':'div','','miniMetric');
+  add(b,'span',nome);add(b,'strong',valor);add(b,'small',dica);
+  if(grupo)b.onclick=()=>mostrarGrupo(nome,grupo);
+ }
+ function mostrarGrupo(titulo,itens){
+  modal(titulo,false);const box=$('detail');
+  if(!itens.length)add(box,'p','Nenhum caso no período.');
+  for(const r of itens){const v=porId.get(r.id);if(v)add(box,'button',v.empresa+' · '+v.cargo,'deadline').onclick=()=>details(v)}
+ }
+ const skill=$('skillReturn');skill.replaceChildren();
+ const termos=new Map();
+ for(const r of lista)for(const nome of r.termos||[]){
+  if(!termos.has(nome))termos.set(nome,[]);
+  termos.get(nome).push(r);
+ }
+ if(!termos.size)add(skill,'p','Sem tecnologias reconhecidas nas descrições deste período.');
+ for(const [nome,grupo] of [...termos].sort((a,b)=>b[1].length-a[1].length)){
+  const sim=grupo.filter(r=>r.retorno).length;
+  const b=add(skill,'button','','skillRow');add(b,'span',nome);const p=add(b,'progress','');p.max=grupo.length;p.value=sim;
+  add(b,'span',sim+'/'+grupo.length+' · '+taxas(sim,grupo.length));b.onclick=()=>mostrarGrupo(nome,grupo);
+ }
+ const idades=$('ages');idades.replaceChildren();
+ const sem=lista.filter(x=>!x.retorno&&x.dia&&x.dia<=hoje());
+ for(const [de,ate,label] of [[0,7,'Até 6 dias'],[7,15,'7 a 14 dias'],[15,30,'15 a 29 dias'],[30,Infinity,'30 dias ou mais']]){
+  const grupo=sem.filter(x=>{const dias=(Date.parse(hoje())-Date.parse(x.dia))/diaMs;return dias>=de&&dias<ate});
+  const b=add(idades,'button','','skillRow');add(b,'span',label);
+  const p=add(b,'progress','');p.max=sem.length||1;p.value=grupo.length;
+  add(b,'span',grupo.length+' · '+taxas(grupo.length,sem.length));b.onclick=()=>mostrarGrupo(label,grupo);
+ }
+}
+
+let indicador='pendente';
+function desempenho(a){
+ const periodo=$('period'), anterior=periodo.value;
+ periodo.replaceChildren(new Option('Todo o histórico',''));
+ for(const mes of Object.keys(a.meses).sort().reverse()){
+  const label=new Date(mes+'-01T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+  periodo.add(new Option(label,mes));
+ }
+ if(a.semData)periodo.add(new Option('Sem data','?'));
+ periodo.value=anterior;
+ if(periodo.selectedIndex<0)periodo.selectedIndex=0;
+ const porId=new Map(data.map(v=>[v.id,v]));
+ function mostrar(){
+  const lista=(a.resultados||[]).filter(r=>!periodo.value||(r.dia?.slice(0,7)||'?')===periodo.value);
+  retrato(lista,porId);
+  const painel=$('indicators'), vagas=$('drill');
+  painel.replaceChildren();vagas.replaceChildren();
+  for(const [key,label] of [['todas','Inscrições'],['retorno','Com retorno'],['pendente','Sem retorno'],['entrevista','Entrevistas'],['proposta','Propostas ou aprovações']]){
+   const itens=lista.filter(r=>key==='todas'||(key==='pendente'?!r.retorno:r[key]));
+   const b=add(painel,'button',label);
+   b.setAttribute('aria-pressed',key===indicador);
+   const taxa=lista.length?(itens.length/lista.length).toLocaleString('pt-BR',{style:'percent',maximumFractionDigits:1}):'—';
+   add(b,'strong',key==='todas'?lista.length:taxa);
+   add(b,'span',key==='todas'?'no período':itens.length+' de '+lista.length);
+   b.onclick=()=>{indicador=key;mostrar();painel.querySelector('[aria-pressed=true]').focus()};
+   if(key!==indicador)continue;
+   if(!itens.length)add(vagas,'small','Nenhuma vaga neste grupo.');
+   for(const r of itens.sort((a,b)=>(b.dia||'').localeCompare(a.dia||''))){
+    const v=porId.get(r.id);if(!v)continue;
+    const dia=r.dia?r.dia.split('-').reverse().join('/'):'Sem data';
+    add(vagas,'button',dia+' · '+v.empresa+' · '+v.cargo).onclick=()=>details(v);
+   }
+  }
+ }
+ periodo.onchange=mostrar;mostrar();
+}
+let preferencias={meta:5,agenda:[],lixeira:[],backups:[]};
+async function central(path='',body){
+ const opt={redirect:'error',cache:'no-store'};
+ if(body)Object.assign(opt,{method:'POST',headers:{'X-CSRF-TOKEN':csrf,'Content-Type':'application/json'},body:JSON.stringify(body)});
+ const r=await fetch('/painel/central'+path,opt);
+ if(!r.ok)throw Error('Não foi possível concluir. Atualize a página e confira os dados.');
+ if(!body)preferencias=await r.json();
+}
+function acao(box,nome,fn,css=''){
+ const btn=add(box,'button',nome,css);btn.type='button';
+ btn.onclick=async()=>{btn.disabled=true;try{await fn()}catch(e){$('feedback').textContent=e.message}finally{btn.disabled=false}};
+ return btn;
+}
+async function mover(v,excluir){
+ if(excluir&&!confirm('Mover para a lixeira local? A linha do Google será preservada e a sincronização desta vaga ficará pausada.'))return;
+ await central('/lixeira/'+v.id+'?versao='+v.versao+'&excluir='+excluir,{});
+ location.reload();
+}
+async function integracoes(box){
+ const panel=add(box,'details','');
+ add(panel,'summary','API local · Kotlin e Muse');
+ add(panel,'p','Os tokens duram uma hora e param de funcionar ao reiniciar o Trilha. Gerar outro token invalida o anterior do mesmo perfil.');
+ const docs=add(panel,'a','Abrir documentação Swagger','download');
+ docs.href='/painel/api/swagger';docs.target='_blank';docs.rel='noopener noreferrer';
+ add(panel,'small','API · http://127.0.0.1:8080/api/v1');
+ add(panel,'small','MCP · http://127.0.0.1:8080/mcp · restrito ao computador');
+ const ativos=await fetch('/painel/api/ativos',{cache:'no-store',redirect:'error'}).then(r=>r.json());
+ for(const [tipo,rotulo] of [['kotlin','Kotlin · consultar e editar fichas'],['muse','Muse · apenas indicadores e tecnologias']]){
+  const card=add(panel,'article','');add(card,'b',rotulo);
+  const status=add(card,'p',''),out=add(card,'div','');
+  function desenhar(expira){
+   status.textContent=expira?'Ativo até '+new Date(expira).toLocaleTimeString('pt-BR'):'Sem token ativo';
+   out.replaceChildren();
+  }
+  desenhar(ativos[tipo]);
+  async function executar(op){
+   const res=await fetch('/painel/api/'+tipo+'/'+op,{method:'POST',redirect:'error',headers:{'X-CSRF-TOKEN':csrf}});
+   if(!res.ok)throw Error('Falha ao atualizar a autorização.');
+   return res.json();
+  }
+  acao(card,'Gerar token',async()=>{
+   if(!confirm('Autorizar '+rotulo+' por uma hora? Mantenha o token em segredo.'))return;
+   const d=await executar('gerar');desenhar(d.expira);
+   acao(out,'Copiar token',async()=>{await navigator.clipboard.writeText(d.token);out.replaceChildren();add(out,'small','Copiado. Guarde em local seguro.')});
+   add(out,'small','Copie agora. O token não será exibido novamente.');
+  });
+  acao(card,'Revogar',async()=>{await executar('revogar');desenhar(null)});
+ }
+}
+function prepararMuse(){
+ ++request;modal('Preparar pergunta para o Muse',false);
+ const box=$('detail');
+ add(box,'p','A conversa continua no Muse. Revise os totais do histórico completo antes de copiar. Nenhum dado será enviado automaticamente.');
+ const q=add(add(box,'label','Pergunta'),'textarea','');
+ q.value='O que posso ajustar na minha busca de emprego? Considere o tamanho da amostra e sugira três ações para a próxima semana.';
+ const out=add(box,'div','');
+ acao(box,'Preparar texto',async()=>{
+  const res=await fetch('/painel/analises',{redirect:'error',cache:'no-store'});
+  if(!res.ok)throw Error('Não foi possível consultar as análises.');
+  const {inscritas,retornos,entrevistas,propostas,semData,meses,tecnologias}=await res.json();
+  out.replaceChildren();
+  const txt=add(add(out,'label','Texto para revisar'),'textarea','');txt.style.height='230px';
+  txt.value=q.value+'\n\nDados agregados do Trilha. As tecnologias indicam menções nas descrições, não proficiência.\n'+JSON.stringify({inscritas,retornos,entrevistas,propostas,semData,meses,tecnologias},null,2);
+  acao(out,'Copiar para o Muse',async()=>{await navigator.clipboard.writeText(txt.value);$('feedback').textContent='Texto copiado. Cole na conversa com o Muse.'});
+ },'primary');
+}
+$('modal').addEventListener('close',()=>{$('parking').append($('tools'));$('detail').replaceChildren()});
+
+async function ajustes(){
+ ++request;modal('Configurações',false);
+ $('detail').append($('tools'));
+ if($('sync').hidden)return;
+ const box=$('detail');
+ try{
+  await central();
+  add(box,'p','Trilha 1.0.0 · Dados armazenados neste computador');
+  await integracoes(box);
+  const label=add(box,'label','Meta semanal de inscrições');
+  const meta=add(label,'input','');Object.assign(meta,{type:'number',min:1,max:999,value:preferencias.meta,required:true});
+  acao(box,'Salvar meta',async()=>{
+   if(!meta.reportValidity())return;
+   await central('/meta?valor='+meta.value,{});location.reload();
+  },'primary');
+  const lixo=add(box,'article','');
+  add(lixo,'h2','Lixeira · '+preferencias.lixeira.length);
+  add(lixo,'p','Ao restaurar, a vaga volta ao painel e à sincronização.');
+  for(const v of preferencias.lixeira)acao(lixo,'Restaurar · '+v.empresa+' / '+v.cargo,()=>mover(v,false),'deadline');
+  const b=add(box,'article','');add(b,'h2','Cópias locais');
+  add(b,'p','Banco completo, incluindo anexos. Os arquivos ZIP ficam em %USERPROFILE%\\.trilha\\copias e contêm dados pessoais sem criptografia.');
+  acao(b,'Criar backup agora',async()=>{await central('/backup',{});await ajustes();$('feedback').textContent='Backup concluído.'});
+  for(const f of preferencias.backups)add(b,'small',f);
+  acao(box,'Encerrar Trilha neste computador',async()=>{
+   if(!confirm('Encerrar o servidor e pausar a sincronização até a próxima abertura?'))return;
+   await central('/encerrar',{});
+   document.body.replaceChildren();add(document.body,'main','Encerrando o Trilha. Você pode fechar esta aba e usar o atalho para iniciar novamente.');
+  });
+ }catch(e){$('feedback').textContent=e.message}
+}
+$('settings').onclick=ajustes;
+function compromisso(){
+ ++request;modal('Nova entrevista ou compromisso',false);
+ const box=$('detail');
+ const titulo=add(add(box,'label','Título'),'input','');
+ Object.assign(titulo,{required:true,maxLength:160,placeholder:'Entrevista técnica · Empresa'});
+ const inicio=add(add(box,'label','Data e hora local'),'input','');
+ Object.assign(inicio,{required:true,type:'datetime-local'});
+ inicio.value=$('day').value+'T09:00';
+ add(box,'p','Este compromisso fica somente no calendário local.');
+ acao(box,'Adicionar ao calendário',async()=>{
+  if(!titulo.reportValidity()||!inicio.reportValidity())return;
+  await central('/agenda',{titulo:titulo.value,inicio:inicio.value});
+  await central();$('day').value=inicio.value.slice(0,10);$('modal').close();calendario();
+ },'primary');
+}
+const isoDia=d=>d.toISOString().slice(0,10);
+const hoje=()=>isoDia(new Date(Date.now()-new Date().getTimezoneOffset()*60000));
+const diaMs=86400000;
+let prazos=[];
+function calendario(){
+ const dia=$('day').value||hoje(),mes=dia.slice(0,7),grade=$('gridDays'),lista=$('appointments');
+ grade.replaceChildren();lista.replaceChildren();
+ const inicio=new Date(mes+'-01T00:00Z');
+ const itens=[...preferencias.agenda,...prazos].sort((a,b)=>a.inicio.localeCompare(b.inicio));
+ for(const d of ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'])add(grade,'small',d);
+ for(let i=0;i<(inicio.getUTCDay()+6)%7;i++)add(grade,'span','');
+ for(let t=+inicio;isoDia(new Date(t)).startsWith(mes);t+=diaMs){
+  const key=isoDia(new Date(t)),n=itens.filter(x=>x.inicio.startsWith(key)).length;
+  const b=add(grade,'button',Number(key.slice(-2)),key===dia?'active':'');
+  if(n)add(b,'span',' •');
+  b.setAttribute('aria-label',key+' · '+n+' compromissos');
+  b.onclick=()=>{$('day').value=key;calendario()};
+ }
+ for(const x of itens.filter(x=>x.inicio.startsWith(dia))){
+  if(x.vaga){add(lista,'button',x.titulo,'deadline').onclick=()=>details(x.vaga);continue}
+  const row=add(lista,'div','','row');add(row,'p',x.inicio.slice(11)+' · '+x.titulo);
+  const b=add(row,'button','Remover');
+  b.onclick=async()=>{
+   if(!confirm('Remover este compromisso local?'))return;
+   try{await central('/agenda/'+x.id,{});await central();calendario()}catch(e){$('analyticsError').textContent=e.message}
+  };
+ }
+ if(!lista.childElementCount)add(lista,'p','Sem compromissos neste dia.');
+}
+$('day').value=hoje();$('day').onchange=calendario;$('addEvent').onclick=compromisso;
+function insights(a){
+ const todos=a.resultados||[],agora=Date.parse(hoje()),segunda=agora-((new Date(agora).getUTCDay()+6)%7)*diaMs;
+ const inicioMes=Date.parse(hoje().slice(0,7)+'-01'),anterior=new Date(inicioMes);anterior.setUTCMonth(anterior.getUTCMonth()-1);
+ const contar=(ini,fim)=>todos.filter(r=>r.dia&&Date.parse(r.dia)>=ini&&Date.parse(r.dia)<fim).length;
+ const semana=contar(segunda,agora+diaMs);
+ const meta=$('target');meta.replaceChildren();
+ add(meta,'strong',semana+' / '+preferencias.meta);
+ const progress=add(meta,'progress','');progress.max=preferencias.meta;progress.value=semana;progress.setAttribute('aria-label','Meta semanal');
+ add(meta,'p',semana>=preferencias.meta?'Meta atingida!':'Faltam '+(preferencias.meta-semana)+' inscrições até domingo.');
+ plot('comparisons',[['Semana atual',semana],['Semana anterior',contar(segunda-7*diaMs,segunda)],['Mês atual',contar(inicioMes,agora+diaMs)],['Mês anterior',contar(+anterior,inicioMes)]],Math.max(1,contar(inicioMes,agora+diaMs),contar(+anterior,inicioMes),semana,contar(segunda-7*diaMs,segunda)));
+ const porId=new Map(data.map(v=>[v.id,v]));
+ const tempos=[],empresas=new Map();
+ for(const r of todos){
+  const v=porId.get(r.id);if(!v)continue;
+  const k=v.empresa.trim().toLocaleLowerCase('pt-BR');
+  if(!empresas.has(k))empresas.set(k,{nome:v.empresa,n:0,sim:0});
+  const e=empresas.get(k);e.n++;if(r.retorno)e.sim++;
+  if(r.dia&&r.primeiraResposta&&r.primeiraResposta>=r.dia&&r.primeiraResposta<=hoje())tempos.push((Date.parse(r.primeiraResposta)-Date.parse(r.dia))/diaMs);
+ }
+ const tempo=$('response');tempo.replaceChildren();
+ add(tempo,'strong',tempos.length?(tempos.reduce((s,n)=>s+n,0)/tempos.length).toLocaleString('pt-BR',{maximumFractionDigits:1})+' dias':'—');
+ add(tempo,'p','Até o primeiro retorno · '+tempos.length+' de '+a.retornos+' retornos com datas válidas.');
+ const ranking=$('companies');ranking.replaceChildren();
+ for(const e of [...empresas.values()].sort((x,y)=>y.sim/y.n-x.sim/x.n||y.n-x.n)){
+  const row=add(ranking,'div','','company');add(row,'span',e.nome);add(row,'b',e.sim+'/'+e.n+' · '+Math.round(100*e.sim/e.n)+'%');
+ }
+ if(!empresas.size)add(ranking,'p','Sem inscrições.');
+ function pendentes(){
+  const box=$('waiting');box.replaceChildren();
+  for(const r of todos.filter(r=>!r.retorno&&r.dia&&agora-Date.parse(r.dia)>=Number($('age').value)*diaMs).sort((x,y)=>x.dia.localeCompare(y.dia))){
+   const v=porId.get(r.id);if(v)add(box,'button',(agora-Date.parse(r.dia))/diaMs+' dias · '+v.empresa+' / '+v.cargo,'deadline').onclick=()=>details(v);
+  }
+  if(!box.childElementCount)add(box,'p','Nenhuma inscrição com data válida neste intervalo.');
+ }
+ $('age').onchange=pendentes;pendentes();
+ prazos=a.agenda.filter(x=>porId.has(x.id)).map(x=>({inicio:x.dia,titulo:porId.get(x.id).empresa+' · '+(x.acao||'Prazo'),vaga:porId.get(x.id)}));
+ calendario();
+}
+function analytics(a){
+ insights(a);
+ desempenho(a);
+ const steps=[['Inscrições',a.inscritas],['Retornos',a.retornos],['Entrevistas',a.entrevistas],['Propostas ou aprovações',a.propostas]];
+ plot('steps',steps,a.inscritas);
+ $('rate').textContent=a.inscritas?(a.retornos/a.inscritas).toLocaleString('pt-BR',{style:'percent',maximumFractionDigits:1})+' de retorno':'Sem inscrições';
+ const months=Object.entries(a.meses).sort().map(([key,count])=>[key.split('-').reverse().join('/'),count]);
+ plot('months',months,Math.max(1,...Object.values(a.meses)));
+ $('missing').textContent=a.semData+' inscrição(ões) sem data válida. Meses sem registros foram omitidos.';
+ plot('tech',Object.entries(a.tecnologias).sort((x,y)=>y[1]-x[1]||x[0].localeCompare(y[0])),a.descricoes);
+ $('coverage').textContent='Menções por vaga em '+a.descricoes+' descrições. Cada termo conta uma vez por vaga.';
+ const today=new Date(), local=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
+ const choices=$('month'),mesAtual=choices.value;choices.replaceChildren();choices.add(new Option('Todos os meses',''));
+ for(const key of new Set(a.agenda.map(x=>x.dia.slice(0,7))))choices.add(new Option(key.split('-').reverse().join('/'),key));
+ function agenda(){
+  const list=$('dates');list.replaceChildren();
+  for(const p of a.agenda.filter(p=>p.dia.startsWith(choices.value))){
+   const v=data.find(v=>v.id===p.id);if(!v)continue;
+   const btn=add(list,'button','','deadline');
+   add(btn,'small',p.dia.split('-').reverse().join('/')+(p.dia===local?' · Hoje':p.dia<local?' · Data passada':''));
+   add(btn,'b',v.empresa+' · '+v.cargo);add(btn,'span',p.acao||'Ver detalhes');
+   btn.onclick=()=>details(v);
+  }
+  if(!list.children.length)add(list,'p','Nenhum prazo cadastrado.');
+  if(a.prazosInvalidos)add(list,'small',a.prazosInvalidos+' prazo(s) com formato não reconhecido.');
+ }
+ choices.value=mesAtual;if(choices.selectedIndex<0)choices.selectedIndex=0;choices.onchange=agenda;agenda();
+}
+function opcoesCv(){
+ const box=$('cvJob'),valor=box.value;
+ box.replaceChildren(new Option('Colar descrição manualmente',''));
+ for(const v of data)box.add(new Option(v.empresa+' · '+v.cargo,v.id));
+ if([...box.options].some(o=>o.value===valor))box.value=valor;
+}
+let leitura=0,buscaVaga=0;
+function limparAnalise(){
+ $('cvResult').replaceChildren();$('cvResult').hidden=true;$('cvError').textContent='';
+}
+function limparCv(){
+ limparRanking();
+ leitura++;$('cvFile').value='';$('cvState').textContent='';$('cvText').value='';limparAnalise();
+}
+$('cvClear').onclick=limparCv;
+addEventListener('pagehide',limparCv);
+for(const k of ['cvText','cvDesc','cvExtras'])$(k).oninput=()=>{limparAnalise();if(k!=='cvDesc')limparRanking();if(k==='cvText')leitura++;if(k==='cvDesc')buscaVaga++};
+async function abrirCv(file){
+ if(!file)return;
+ limparRanking();const seq=++leitura;
+ limparAnalise();$('cvText').value='';$('cvState').textContent='Lendo o arquivo localmente…';
+ try{
+  const {ler}=await import('/painel/ats/leitura.mjs');
+  const {texto,avisos}=await ler(file);
+  if(seq!==leitura)return;
+  $('cvText').value=texto;
+  $('cvState').textContent=file.name+' · '+texto.split(/\s+/).length+' palavras. '+avisos.join(' ');
+ }catch(e){
+  if(seq!==leitura)return;
+  $('cvState').textContent=(/^(Escolha|Limite|DOCX|Nenhum|Use |Texto muito)/.test(e.message)?e.message:'Falha ao ler o arquivo. Confira se está protegido ou cole o texto.');
+ }
+}
+$('cvFile').onchange=e=>abrirCv(e.target.files[0]);
+$('drop').ondragover=e=>e.preventDefault();
+$('drop').ondrop=e=>{e.preventDefault();$('cvFile').value='';abrirCv(e.dataTransfer.files[0])};
+$('cvJob').onchange=async()=>{
+ const id=$('cvJob').value,seq=++buscaVaga;
+ $('cvDesc').value='';limparAnalise();
+ if(!id)return;
+ try{
+  const r=await fetch('/painel/vagas/'+encodeURIComponent(id)+'/ficha',{redirect:'error',cache:'no-store'});
+  if(!r.ok)throw Error();
+  const f=await r.json();
+  if(seq!==buscaVaga)return;
+  $('cvDesc').value=f.campos.descricao||'';
+  if(!$('cvDesc').value.trim())$('cvError').textContent='Essa vaga ainda não tem descrição. Cole o texto para analisar.';
+ }catch{if(seq===buscaVaga)$('cvError').textContent='Não foi possível abrir a descrição.'}
+};
+const vocabulario=[
+ 'Java','Spring Boot|SpringBoot','Spring Framework|Spring MVC','Kotlin','Android','Jetpack Compose','API REST|APIs REST|RESTful|REST API|REST APIs|APIs RESTful',
+ 'SQL','PostgreSQL|Postgres','Oracle','MySQL','SQL Server','NoSQL','MongoDB','Redis','JPA','Hibernate','JDBC','Maven','Gradle',
+ 'JavaScript|JS','TypeScript|TS','Node.js|NodeJS|Node JS','React|ReactJS|React.js','React Native','Angular','Vue|Vue.js','HTML|HTML5','CSS|CSS3','PHP','Python','C#','.NET|dotnet','C++','Golang','Flutter',
+ 'Git','GitHub','GitLab','Docker','Kubernetes|K8s','AWS|Amazon Web Services','GCP|Google Cloud','Azure','Linux','CI/CD|CI CD','Jenkins','Terraform',
+ 'JUnit|JUnit5','Mockito','Testes unitários|Unit testing|Unit tests','Testes de integração|Integration tests','Testes automatizados','TDD','SOLID','Clean Code',
+ 'Microsserviços|Microservices|Micro-serviços|Microserviços','Kafka','RabbitMQ','Mensageria','GraphQL','OAuth|OAuth2','JWT','Scrum','Kanban','Agile|Métodos ágeis|Metodologias ágeis',
+ 'Power BI','Excel','ETL','Inglês|English','Espanhol|Spanish','Comunicação|Communication','Trabalho em equipe|Teamwork','Resolução de problemas|Problem solving'];
+function normalCv(x){return x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim()}
+function termoCv(s){
+ const opcoes=s.split('|').map(normalCv).filter(Boolean).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+ return new RegExp('(?:^|[^a-z0-9])(?:'+opcoes.join('|')+')(?![a-z0-9])');
+}
+let rankingSeq=0;
+async function compararTodas(){
+ const cv=$('cvText').value.trim(),box=$('cvRanking');
+ if(!cv){$('cvError').textContent='Carregue um currículo para comparar com as vagas.';return}
+ const seq=++rankingSeq;
+ box.hidden=false;box.replaceChildren();add(box,'p','Lendo as descrições locais…');$('cvError').textContent='';
+ try{
+  const r=await fetch('/painel/descricoes',{cache:'no-store',redirect:'error'});
+  if(!r.ok)throw Error();
+  const vagas=await r.json();
+  if(seq!==rankingSeq)return;
+  const resultados=[],mapa=new Map(data.map(v=>[v.id,v]));
+  for(const vaga of vagas){
+   if(!mapa.has(vaga.id))continue;
+   const itens=cruzar(cv,vaga.descricao,false);
+   if(!itens.length)continue;
+   const faltam=itens.filter(x=>!x.achou),qtd=itens.length-faltam.length;
+   resultados.push({v:mapa.get(vaga.id),descricao:vaga.descricao,faltam,total:itens.length,qtd,taxa:qtd/itens.length});
+  }
+  box.replaceChildren();add(box,'h2','Cobertura por vaga');
+  add(box,'p',resultados.length+' de '+data.length+' vagas com descrição e termos reconhecidos. Ordenação por cobertura e, em caso de empate, número de termos encontrados. Compare também o tamanho da amostra.');
+  for(const x of resultados.sort((a,b)=>b.taxa-a.taxa||b.qtd-a.qtd)){
+   const b=add(box,'button','','rankItem');
+   const linha=add(b,'span','');add(linha,'b',x.v.empresa+' · '+x.v.cargo);
+   add(linha,'small',x.faltam.length?'Revisar · '+x.faltam.slice(0,5).map(y=>y.nome).join(', '):'Todos os termos identificados aparecem no currículo.');
+   add(b,'b',x.qtd+'/'+x.total+' · '+Math.round(100*x.taxa)+'%');
+   b.onclick=()=>{buscaVaga++;$('cvJob').value=x.v.id;$('cvDesc').value=x.descricao;compararCv()};
+  }
+  box.scrollIntoView({block:'start'});
+ }catch{box.replaceChildren();add(box,'p','Não foi possível carregar as descrições. Confira a sessão.')}
+}
+$('cvAll').onclick=compararTodas;
+function limparRanking(){
+ rankingSeq++;$('cvRanking').replaceChildren();$('cvRanking').hidden=true;
+}
+function cruzar(cv,desc,detalhar=true){
+ const nc=normalCv(cv),nd=normalCv(desc),lista=[],vistos=new Set();
+ const extras=$('cvExtras').value.split(',').map(s=>s.trim()).filter(Boolean);
+ for(const termo of [...vocabulario,...extras]){
+  const rx=termoCv(termo),nome=termo.split('|')[0].trim();
+  if(!nome||vistos.has(normalCv(nome))||!rx.test(nd))continue;
+  termo.split('|').forEach(x=>vistos.add(normalCv(x)));
+  const achou=rx.test(nc);
+  const trecho=!detalhar?'':(achou?cv:desc).split(/[\n;]+|\.\s+/).find(l=>rx.test(normalCv(l)))||'';
+  lista.push({nome,achou,trecho});
+ }
+ return lista;
+}
+function compararCv(){
+ limparAnalise();
+ const cv=$('cvText').value.trim(),desc=$('cvDesc').value.trim(),area=$('cvResult');
+ if(!cv||!desc){$('cvError').textContent='Preencha o currículo e a descrição da vaga.';return}
+ const lista=cruzar(cv,desc),nc=normalCv(cv);
+ area.hidden=false;
+ const presentes=lista.filter(t=>t.achou),faltam=lista.filter(t=>!t.achou);
+ const topo=add(area,'article','','score');
+ add(topo,'h2','Cobertura dos termos da vaga');
+ add(topo,'strong',lista.length?Math.round(100*presentes.length/lista.length)+'%':'Sem termos reconhecidos');
+ add(topo,'p',lista.length?presentes.length+' de '+lista.length+' termos também aparecem no currículo. Este índice não prevê aprovação.':'Acrescente termos específicos da descrição e repita a análise.');
+ const grid=add(area,'div','','cvgrid');
+ for(const [titulo,itens] of [['No currículo',presentes],['Para revisar',faltam]]){
+  const card=add(grid,'article','');add(card,'h2',titulo+' · '+itens.length);
+  for(const t of itens){
+   const detalhe=add(card,'details','');add(detalhe,'summary',t.nome);add(detalhe,'p',(t.achou?'Currículo · ':'Vaga · ')+t.trecho);
+  }
+  if(!itens.length)add(card,'p','Nenhum termo neste grupo.');
+ }
+ const checks=add(area,'article','');add(checks,'h2','Revisão antes de enviar');
+ const avisos=[];
+ if(!/\S+@\S+\.\S+/.test(cv))avisos.push('Não encontrei e-mail no texto extraído. Confira os contatos.');
+ if(!/experiencia|projetos|experience|projects/.test(nc))avisos.push('Identifique as seções de experiência ou projetos com títulos claros.');
+ if(!/formacao|educacao|education|graduacao/.test(nc))avisos.push('Confira se a formação está legível no texto.');
+ if(!/\d+\s*(%|ms\b|horas\b|usuarios\b|clientes\b|requisicoes\b)/.test(nc))avisos.push('Se tiver métricas verificáveis, inclua o impacto do trabalho em tempo, volume ou resultados.');
+ if(faltam.length)avisos.push('Confira os requisitos de '+faltam.slice(0,3).map(t=>t.nome).join(', ')+'. Se tiver experiência, descreva o projeto, sua contribuição e o resultado.');
+ const anos=desc.match(/(?:pelo menos |mínimo de )?\d+\+?\s*anos?[^.;\n]{0,100}/gi);
+ if(anos)avisos.push('Valide manualmente a experiência pedida · '+anos.join(' / '));
+ for(const x of avisos)add(checks,'p',x);
+ if(!avisos.length)add(checks,'p','Revise a ordem de leitura e confira datas e requisitos de experiência.');
+ area.scrollIntoView({block:'start'});
+}
+$('cvRun').onclick=compararCv;
+function abrirAnalise(v,texto){
+ $('modal').close();$('cvTab').click();buscaVaga++;
+ $('cvJob').value=v.id;$('cvDesc').value=texto||'';limparAnalise();scrollTo(0,0);
+}
+
+$('cvTab').onclick=()=>{
+ tab(false);$('cvPage').hidden=false;
+ for(const id of ['jobs','dist','cards','newJob'])$(id).hidden=true;
+ $('heading').textContent='Currículo e vaga';$('jobsTab').setAttribute('aria-current','false');
+ $('cvTab').setAttribute('aria-current','page');opcoesCv();history.replaceState(null,'','#curriculo');
+};
+function tab(dash){
+ $('cvPage').hidden=true;$('cvTab').setAttribute('aria-current','false');
+ for(const el of document.querySelectorAll('.expanded:not([hidden])')){el.hidden=true;el.previousElementSibling.setAttribute('aria-expanded','false');el.replaceChildren()}
+
+ for(const id of ['jobs','dist','cards','newJob'])$(id).hidden=dash;
+ $('heading').textContent=dash?'Dashboard analítico':'Minhas candidaturas';
+ $('analytics').hidden=!dash;
+ $('jobsTab').setAttribute('aria-current',dash?'false':'page');
+ $('showAnalytics').setAttribute('aria-current',dash?'page':'false');
+ $('analyticsError').textContent='';
+ history.replaceState(null,'',dash?'#dashboard':'#vagas');
+}
+$('jobsTab').onclick=()=>tab(false);
+$('showAnalytics').onclick=async()=>{
+ const panel=$('analytics');
+ tab(true);
+ $('showAnalytics').setAttribute('aria-expanded',!panel.hidden);
+ if(panel.hidden)return;
+ $('analyticsError').textContent='Carregando…';
+ try{
+  if(!$('sync').hidden)await central();
+  const r=await fetch('/painel/analises',{cache:'no-store',redirect:'error'});
+  if(!r.ok)throw Error();
+  analytics(await r.json());$('analyticsError').textContent='';
+ }catch{$('analyticsError').textContent='Erro ao consultar indicadores. Atualize a página.'}
+};
+async function sheets(path,body){
+ const options={cache:'no-store',redirect:'error'};
+ if(body)Object.assign(options,{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-TOKEN':csrf},body:JSON.stringify(body)});
+ const res=await fetch('/painel/sheets/'+path,options);
+ if(!res.ok)throw Error(({401:'Autorização vencida. Reconecte sua conta.',409:'A prévia venceu ou os dados mudaram. Gere outra prévia.',422:'Confira os cabeçalhos, IDs e códigos da planilha.'})[res.status]||'Não foi possível concluir. Confira o acesso e gere outra prévia antes de tentar novamente.');
+ return res.json();
+}
+function review(box,p){
+ const selected=new Set();
+ const labels=['Empresa','Cargo','Criação','Inscrição','Data de inscrição','Retorno','Data do retorno','Entrevista','Data da entrevista','Aprovação','Data da aprovação','Link','Notas','ID','Disponibilidade','Processo','Atualização','Fonte','Evidência','Prazo','Próxima ação','Descrição'];
+ const types={enviar:'PC → Google',receber:'Google → PC',conflito:'Conflito · bloqueado',conciliar:'Confirmar dados idênticos'};
+ const destination=add(box,'a','Conferir planilha no Google','download');
+ destination.href='https://docs.google.com/spreadsheets/d/'+encodeURIComponent(p.alvo)+'/edit';
+ destination.target='_blank';destination.rel='noopener noreferrer';
+ add(box,'p',p.itens.length?'Prévia válida por 5 minutos. Evite editar a planilha durante a confirmação. Anexos pendentes aguardam o Drive. Correções de texto ficam no PC.':'Não há diferenças.');
+ const submit=add(box,'button','Aplicar seleção','primary');submit.disabled=true;submit.hidden=!p.itens.length;
+ for(const m of p.itens){
+  const card=add(box,'article','');
+  const r=(m.pc||m.google).vaga;
+  add(card,'small',types[m.direcao]+' · '+m.chave);
+  add(card,'p',r[0]+' · '+r[1]);
+  const diff=add(card,'details','');add(diff,'summary','Comparar PC e Google');
+  for(let i=0;i<labels.length;i++){
+   const a=m.pc?.vaga[i]||'',b=m.google?.vaga[i]||'';
+   if(a!==b){add(diff,'b',labels[i]);add(diff,'p','PC · '+(a||'—')+'\nGoogle · '+(b||'—'))}
+  }
+  for(const [side,other,name] of [[m.pc,m.google,'PC'],[m.google,m.pc,'Google']]){
+   for(const e of side?.eventos||[]){
+    if(!other?.eventos.some(x=>JSON.stringify(x)===JSON.stringify(e))){
+     add(diff,'b','Evento · '+name);add(diff,'p',e.join(' · '));
+    }
+   }
+  }
+  if(m.direcao==='conflito')continue;
+  const choice=add(card,'label','Selecionar');
+  const check=add(choice,'input','');check.type='checkbox';check.style.width='auto';
+  check.onchange=()=>{
+   if(check.checked)selected.add(m.chave);else selected.delete(m.chave);
+   submit.disabled=!selected.size;submit.textContent='Aplicar seleção ('+selected.size+')';
+  };
+ }
+ submit.onclick=async()=>{
+  const sent=p.itens.filter(m=>selected.has(m.chave)&&m.direcao==='enviar').length;
+  if(!confirm('Enviar '+sent+' vaga(s) ao Google Sheets e aplicar '+(selected.size-sent)+' atualização(ões) no PC?'))return;
+  submit.disabled=true;
+  try{
+   const result=await sheets('aplicar',{numero:p.numero,selecionados:[...selected]});
+   alert(result.aplicados+' registro(s) processado(s).');location.replace('/');
+  }catch(e){box.replaceChildren();add(box,'p',e.message)}
+ };
+}
+$('sync').onclick=async()=>{
+ ++request;
+ modal('Google Sheets',false);
+ const box=$('detail');
+ try{
+  const state=await sheets('estado');
+  if(!state.alvo){
+   add(box,'p','Configure o cliente OAuth para computador em .trilha/google.json e o ID da planilha em .trilha/planilha.txt no seu perfil do Windows. Não compartilhe as credenciais.');
+   return;
+  }
+  const status=await sheets('status');
+  add(box,'p',status.drive?'Drive autorizado · anexos do histórico':'Anexos aguardam autorização do Drive. O envio usa a pasta privada do organizador.');
+  acao(box,'Autorizar Sheets e Drive',async()=>{
+   if(!confirm('Ativar sincronização automática, incluindo anexos e alterações pendentes? O Google solicita acesso amplo ao Drive para gravar na pasta existente. O Trilha usa a pasta de evidências e os arquivos vinculados ao histórico.'))return;
+   location.assign((await sheets('conectar?auto=true&drive=true',{})).url);
+  });
+  if(status.ativo){
+   add(box,'p','Automática nos dois sentidos · '+status.estado+'. Conflitos e exclusões ficam bloqueados. Compare na prévia e ajuste os registros manualmente.');
+   add(box,'button','Desativar sincronização automática').onclick=async()=>{
+    try{await sheets('parar',{});location.reload()}catch(e){$('feedback').textContent=e.message}
+   };
+  }else add(box,'p','Modo manual. Revise a prévia ou ative o envio e o recebimento automáticos.');
+  const destino=add(box,'a','Conferir planilha de destino','download');
+  destino.href='https://docs.google.com/spreadsheets/d/'+encodeURIComponent(state.alvo)+'/edit';
+  destino.target='_blank';destino.rel='noopener noreferrer';
+  add(box,'button',status.ativo?'Autorizar apenas Sheets':'Ativar sincronização automática').onclick=async()=>{
+   if(!confirm('Sincronizar automaticamente com a planilha indicada, inclusive mudanças pendentes? O Trilha guardará a autorização protegida pelo Windows e sincronizará mesmo após sair da sessão, enquanto o programa estiver aberto.'))return;
+   try{location.assign((await sheets('conectar?auto=true',{})).url)}catch(e){$('feedback').textContent=e.message}
+  };
+  if(state.conectado){
+   const preview=add(box,'button','Gerar prévia','primary');
+   preview.onclick=async()=>{
+    preview.disabled=true;
+    try{const p=await sheets('previa',{});if(!box.isConnected||!box.contains(preview))return;box.replaceChildren();review(box,p)}
+    catch(e){$('feedback').textContent=e.message;preview.disabled=false}
+   };
+  }
+  if(!status.ativo)add(box,'button',state.conectado?'Reconectar':'Conectar Google').onclick=async()=>{
+   try{location.assign((await sheets('conectar',{})).url)}catch(e){$('feedback').textContent=e.message}
+  };
+ }catch(e){$('feedback').textContent=e.message}
+};
+$('refresh').onclick=async()=>{
+ $('refresh').disabled=true;
+ try{
+  $('modal').close();
+  if(!$('sync').hidden)await sheets('agendar',{});
+  const r=await fetch('/painel/dados',{cache:'no-store',redirect:'error'});
+  if(!r.ok)throw Error();
+  data=(await r.json()).vagas;render();
+  if(!$('analytics').hidden){
+   const res=await fetch('/painel/analises',{cache:'no-store',redirect:'error'});
+   if(!res.ok)throw Error();
+   analytics(await res.json());
+  }
+  $('analyticsError').textContent='';
+  if(!$('sync').hidden)await atualizarSync(false);
+ }catch{$('analyticsError').textContent='Falha ao atualizar. Confira a sessão.'}
+ finally{$('refresh').disabled=false}
+};
+let revisaoSync=-1, consultando=false;
+async function atualizarSync(retorno){
+ if(consultando)return;
+ consultando=true;
+ try{
+  const s=retorno?await sheets('agendar',{}):await sheets('status');
+  $('info').textContent='Base local · '+s.estado;
+  if(!s.ativo||s.revisao===revisaoSync||$('modal').open||document.querySelector('.expanded:not([hidden])'))return;
+  const r=await fetch('/painel/dados',{cache:'no-store',redirect:'error'});
+  if(!r.ok)throw Error();
+  const d=await r.json();
+  if($('modal').open||document.querySelector('.expanded:not([hidden])'))return;
+  data=d.vagas;render();
+  if(!$('analytics').hidden){
+   const a=await fetch('/painel/analises',{cache:'no-store',redirect:'error'});
+   if(!a.ok)throw Error();
+   analytics(await a.json());
+  }
+  revisaoSync=s.revisao;
+ }catch{$('info').textContent='Não foi possível atualizar o painel. Confira a sessão.'}
+ finally{consultando=false}
+}
+start();
+</script></html>

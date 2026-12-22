@@ -16,7 +16,7 @@ final class Historico {
     private static final Pattern PREFIXO = Pattern.compile("^\\[(C1[012])\\]\\s+");
     private static final ObjectMapper JSON = new ObjectMapper();
 
-    private static String destino(Evento e) {
+    static String destino(Evento e) {
         var m = PREFIXO.matcher(e.descricao());
         if (m.find()) {
             String alvo = m.group(1);
