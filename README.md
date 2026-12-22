@@ -147,3 +147,17 @@ Novos anexos entram na fila por evento. Anexar arquivo na ficha gera E08. Para u
 ### Diferenças em relação ao script
 
 A lixeira preserva a vaga original e a correção de texto mantém o evento original. A remoção de eventos e a edição retroativa com recálculo integral do histórico continuam no legado. A exportação nativa para Excel segue disponível pela planilha. As automações de onEdit não são executadas por gravações da API. Compromissos e metas permanecem locais. O acesso do aplicativo Kotlin e do Muse está fora desta revisão.
+
+## 0.9.2 · Dashboard, currículo e histórico
+
+A entrada padrão é o Dashboard. As abas também abrem por #vagas, #dashboard e #curriculo. O período filtra os indicadores superiores, mediana, espera e retornos por tecnologia. Contagens de propostas com entrevista consideram coexistência das etapas, sem inferir causalidade. E01 isolado não conta como retorno seletivo. A leitura de respostas externas depende da qualidade dos registros lançados no legado.
+
+Na aba Currículo, selecione um PDF com texto (até 20 páginas), DOCX ou TXT de até 5 MB, ou cole o texto. Confira a extração. O arquivo não é enviado ao servidor, ao Drive ou a serviços de IA. O conteúdo fica na página e é descartado ao recarregar ou sair. O navegador pode realizar processamento próprio conforme as configurações do usuário. Em “Comparar todas as vagas”, o servidor entrega ao navegador somente os identificadores e descrições da conta, sem a lixeira. Textos vazios ou sem termos reconhecidos ficam fora do ranking. O cálculo divide os termos identificados na descrição e no currículo pelos termos distintos reconhecidos na descrição. Não há previsão de aprovação, interpretação de negações ou verificação automática da experiência. PDF digitalizado exige transcrição ou OCR externo.
+
+Referências consultadas para orientar a interpretação e a conferência do texto:
+- [Greenhouse sobre falhas na extração](https://support.greenhouse.io/hc/en-us/articles/200989175-Unsuccessful-resume-parse)
+- [Gupy sobre experiências relevantes para o currículo](https://www.gupy.io/blog-do-emprego/boas-praticas-curriculo-gupy)
+
+Dependências do navegador distribuídas em static/painel/ats, verificadas por SHA-512 contra o registro npm, com licenças incluídas: pdfjs-dist 5.4.624 (build/pdf.min.mjs e build/pdf.worker.min.mjs) e fflate 0.8.2 (esm/browser.js). Sem CDN.
+
+Na ficha expandida, Editar altera descrição, links, prazo e próxima ação. Excluir marca EXCLUÍDO, preserva o registro e os arquivos e escreve a auditoria. O servidor recalcula as etapas ativas pela ordem dos eventos, preservando os estados finais e C11 já classificados. Eventos com anexos pendentes e remoção de transições que sustentam o estado atual ficam bloqueados. As alterações no histórico seguem a sincronização escolhida. A API escreve somente as células de edição no registro do mesmo ID. Essas funções substituem as limitações documentadas para a 0.9.1.

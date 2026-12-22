@@ -215,6 +215,96 @@ class VagasWeb {
     record Edicao(@NotNull @Valid Nova vaga, @NotNull @Valid Campos campos,
                   @NotNull @PositiveOrZero Long versao) {}
     record Arquivo(UUID id,String nome,String evento,String drive) {}
+    record AlterarEvento(@NotNull @PositiveOrZero Long versao,@NotBlank String evento,boolean excluir,
+        @Size(max=2000) String descricao,@Size(max=45000) String evidencia,@Size(max=100) String prazo,@Size(max=500) String acao){}
+
+    private Historico.Evento converter(List<String> e){
+        var dia=Analises.data(e.get(1));
+        var instante=dia==null?null:dia.atStartOfDay();
+        try{
+            if(e.get(1).contains("T"))instante=java.time.LocalDateTime.ofInstant(Instant.parse(e.get(1)),java.time.ZoneId.of("America/Sao_Paulo"));
+            else if(dia!=null&&e.get(1).contains(" "))instante=dia.atTime(java.time.LocalTime.parse(e.get(1).substring(e.get(1).lastIndexOf(' ')+1)));
+        }catch(java.time.DateTimeException ignorada){}
+        return new Historico.Evento(instante,e.get(2),e.get(3),
+            e.get(7).equals("Confirmada"),e.get(9).equals("EXCLUÍDO"),!e.get(5).isBlank(),e.get(10));
+    }
+
+    @PostMapping("/{id}/revisar")
+    @Transactional(rollbackFor=Exception.class)
+    @ResponseStatus(NO_CONTENT)
+    public void revisar(Authentication conta,@PathVariable UUID id,@Valid @RequestBody AlterarEvento a) throws Exception {
+        String dono=reservar(conta,id,a.versao());
+        var vaga=db.sql("select * from candidatura where id=? and titular=?").params(id,dono).query().singleRow();
+        String chave=(String)vaga.get("id_vaga"),estado=(String)vaga.get("status");
+        var todas=new ArrayList<List<String>>();
+        for(String raw:db.sql("select dados_origem from evento where titular=? and id_vaga=? order by ordem,id_evento")
+                .params(dono,chave).query(String.class).list()){
+            var e=new ArrayList<>(Arrays.asList(json.readValue(raw,String[].class)));
+            validar(e.size()==12);
+            todas.add(e);
+        }
+        var linha=todas.stream().filter(e->e.get(8).equals(a.evento())).findFirst().orElseThrow(()->new ResponseStatusException(NOT_FOUND));
+        permitir(!linha.get(9).equals("EXCLUÍDO"));
+        permitir(db.sql("select count(*) from anexo where vaga=? and evento=? and drive is null").params(id,a.evento()).query(Integer.class).single()==0);
+        var alvo=Historico.destino(converter(linha));
+        permitir(!a.excluir()||!alvo.equals(estado));
+        if(vaga.get("dados_origem")!=null&&db.sql("select count(*) from sincronia where vaga=?").param(id).query(Integer.class).single()==0){
+            var base=new Sincronia.Grupo(Arrays.asList(json.readValue(vaga.get("dados_origem").toString(),String[].class)),
+                todas.stream().filter(e->!e.get(1).contains("T")).toList());
+            db.sql("insert into sincronia(vaga,versao,origem) values(?,?,?)").params(id,a.versao(),json.writeValueAsString(base)).update();
+        }
+        var audit=json.createArrayNode();
+        if(!linha.get(10).isBlank()){
+            var old=json.readTree(linha.get(10));
+            if(old.isArray())old.forEach(audit::add);else audit.add(old);
+        }
+        String agora=Instant.now().toString();
+        audit.add((com.fasterxml.jackson.databind.JsonNode)json.valueToTree(Map.of("data",agora,"operacao",a.excluir()?"Exclusão":"Edição","anterior",List.copyOf(linha.subList(0,8)),"acao",linha.get(11))));
+        linha.set(10,json.writeValueAsString(audit));validar(linha.get(10).length()<=45000);
+        if(a.excluir())linha.set(9,"EXCLUÍDO");
+        else{
+            var texto=Objects.toString(a.descricao(),"").strip();
+            if(!alvo.isBlank())texto=texto.replaceFirst("^\\["+alvo+"\\]\\s*","");
+            validar(!texto.isBlank()&&!texto.matches("(?s)^\\[C1[012]\\].*"));
+            var links=Objects.toString(a.evidencia(),"").lines().map(String::strip).filter(x->!x.isBlank()).distinct().toList();
+            validar(links.size()<=15&&links.stream().allMatch(x->x.length()<=4000&&x.matches("(?i)https?://[^\\s]+")));
+            validar(!links.isEmpty()||alvo.isBlank()&&!Set.of("E05","E06","E10").contains(linha.get(2)));
+            String prazo=Objects.toString(a.prazo(),"");
+            validar(prazo.isBlank()||Analises.data(prazo)!=null);
+            linha.set(3,alvo.isBlank()?texto:"["+alvo+"] "+texto);
+            linha.set(5,String.join("\n",links));linha.set(6,prazo);linha.set(11,Objects.toString(a.acao(),"").strip());
+        }
+        db.sql("update evento set dados_origem=? where titular=? and id_vaga=? and id_evento=?")
+            .params(json.writeValueAsString(linha),dono,chave,a.evento()).update();
+        if(finais.contains(estado)||estado.equals("C11"))return;
+        var resultado=Historico.consolidar(todas.stream().map(this::converter).toList(),Boolean.TRUE.equals(vaga.get("inscrito")),
+            todas.stream().anyMatch(e->e.get(2).equals("E07"))?"V00":(String)vaga.get("disponibilidade"));
+        var resumo=new ArrayList<>(Collections.nCopies(22,""));
+        if(vaga.get("dados_origem")!=null){
+            var campos=json.readValue(vaga.get("dados_origem").toString(),String[].class);
+            for(int i=0;i<Math.min(22,campos.length);i++)resumo.set(i,campos[i]);
+        }
+        for(int i:new int[]{5,7,9}){resumo.set(i,"NÃO");resumo.set(i+1,"");}
+        var ativos=todas.stream().filter(e->!e.get(9).equals("EXCLUÍDO")).sorted(Comparator.comparing(
+            e->converter(e).data(),Comparator.nullsFirst(Comparator.naturalOrder()))).toList();
+        String prazo="",acao=resultado.pendencias().isEmpty()?"Consultar portal":"Conferir etapas";
+        resumo.set(16,agora);resumo.set(17,"Usuário");resumo.set(18,"");
+        for(var e:ativos){
+            for(int j:new int[]{5,7,9}){
+                boolean marcar=switch(j){case 5->Set.of("E01","E02","E04","E05","E06","E09").contains(e.get(2));case 7->"E04".equals(e.get(2));default->"E05".equals(e.get(2));};
+                if(marcar){resumo.set(j,"SIM");resumo.set(j+1,e.get(1));}
+            }
+        }
+        if(!ativos.isEmpty()){
+            var ultimo=ativos.getLast();resumo.set(18,ultimo.get(5));prazo=ultimo.get(6);
+            if(!ultimo.get(11).isBlank())acao=ultimo.get(11);
+        }
+        var c=ficha(conta,id).campos();
+        var novos=new Campos(c.link(),c.descricao(),c.observacoes(),acao,prazo);
+        db.sql("update candidatura set status=?,disponibilidade=?,detalhes=?,resumo_revisado=? where id=?")
+            .params(resultado.processo(),resultado.disponibilidade(),json.writeValueAsString(novos),json.writeValueAsString(resumo),id).update();
+    }
+
     record Ajuste(@NotBlank @Size(max=255) String evento, @NotBlank @Size(max=2000) String descricao,
                   @NotNull @PositiveOrZero Long versao) {}
     record Revisao(String evento,String descricao,String data) {}

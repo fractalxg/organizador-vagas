@@ -22,7 +22,7 @@ class Analises {
     }
 
     record Prazo(UUID id, LocalDate dia, String acao) {}
-    record Resultado(UUID id,LocalDate dia,boolean retorno,boolean entrevista,boolean proposta,LocalDate primeiraResposta) {}
+    record Resultado(UUID id,LocalDate dia,boolean retorno,boolean entrevista,boolean proposta,LocalDate primeiraResposta,List<String> termos,boolean automatica) {}
     record Resumo(int inscritas,int retornos,int entrevistas,int propostas,int semData,
                   int descricoes,Map<String,Integer> meses,Map<String,Integer> tecnologias,
                   List<Prazo> agenda,int prazosInvalidos,List<Resultado> resultados) {}
@@ -48,7 +48,7 @@ class Analises {
     }
 
     private static class Sinais {
-        boolean retorno, entrevista, proposta;
+        boolean retorno, entrevista, proposta, automatica;
         LocalDate inscricao, primeira;
         void resposta(LocalDate dia){
             if(dia!=null&&(primeira==null||dia.isBefore(primeira)))primeira=dia;
@@ -58,6 +58,7 @@ class Analises {
             String codigo=linha.path(2).asText();
             if(Set.of("E02","E04","E05","E06","E09").contains(codigo))resposta(data(linha.path(1).asText()));
             switch (codigo) {
+                case "E01" -> automatica=true;
                 case "E04" -> entrevista=true;
                 case "E05" -> proposta=true;
                 case "E02","E06","E09" -> retorno=true;
@@ -82,7 +83,7 @@ class Analises {
             .incluir(json.readTree((String)e.get("dados_origem")));
 
         var vagas=db.sql("""
-            select c.id,c.inscrito,c.status,c.dados_origem,c.detalhes from candidatura c
+            select c.id,c.inscrito,c.status,coalesce(c.resumo_revisado,c.dados_origem) as dados_origem,c.detalhes from candidatura c
             join conta_google g on g.titular=c.titular where not c.arquivada and g.google_sub=?
             """).param(conta.getName()).query().listOfRows();
         int total=0,retornos=0,entrevistas=0,propostas=0,semData=0,descricoes=0,invalidos=0;
@@ -95,9 +96,10 @@ class Analises {
             JsonNode r=json.readTree(Objects.toString(v.get("dados_origem"),"[]"));
             JsonNode d=json.readTree(Objects.toString(v.get("detalhes"),"{}"));
             String descricao=d.path("descricao").asText(r.path(21).asText(""));
+            var termos=new ArrayList<String>();
             if (!descricao.isBlank()) {
                 descricoes++;
-                TERMOS.forEach((nome,p)->{ if (p.matcher(descricao).find()) tecnologias.merge(nome,1,Integer::sum); });
+                TERMOS.forEach((nome,p)->{ if (p.matcher(descricao).find()){termos.add(nome);tecnologias.merge(nome,1,Integer::sum);} });
             }
             String prazo=d.path("prazo").asText(r.path(19).asText(""));
             LocalDate dia=data(prazo);
@@ -115,10 +117,10 @@ class Analises {
             boolean proposta=s.proposta || "SIM".equals(r.path(9).asText()) || "C06".equals(estado);
             if (entrevista) entrevistas++;
             if (proposta) propostas++;
-            boolean retorno=entrevista || proposta || s.retorno || "SIM".equals(r.path(5).asText());
+            boolean retorno=entrevista || proposta || s.retorno || (!s.automatica && "SIM".equals(r.path(5).asText()));
             if(retorno) retornos++;
-            for(int i:new int[]{6,8,10})s.resposta(data(r.path(i).asText("")));
-            resultados.add(new Resultado(id,inscricao,retorno,entrevista,proposta,retorno?s.primeira:null));
+            for(int i:s.automatica?new int[]{8,10}:new int[]{6,8,10})s.resposta(data(r.path(i).asText("")));
+            resultados.add(new Resultado(id,inscricao,retorno,entrevista,proposta,retorno?s.primeira:null,termos,s.automatica));
         }
         agenda.sort(Comparator.comparing(Prazo::dia));
         return new Resumo(total,retornos,entrevistas,propostas,semData,descricoes,meses,tecnologias,agenda,invalidos,resultados);

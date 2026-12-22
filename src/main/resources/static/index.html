@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Trilha · Candidaturas</title>
+<link rel="icon" href="data:,"><title>Trilha · Candidaturas</title>
 <style>
 *{box-sizing:border-box}body{--bg:#f5f6fa;--paper:white;--ink:#172244;--soft:#616b84;--line:#e1e5ee;--accent:#5140bf;--tint:#eeeaff;margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
 body.dark{--bg:#111528;--paper:#1c2239;--ink:#eff1ff;--soft:#b5bed9;--line:#313957;--accent:#c2b6ff;--tint:#352f60;color-scheme:dark}
@@ -114,10 +114,74 @@ nav .brand{flex:1 0 50%}#jobsTab,#showAnalytics{order:5;flex:1}#jobs .row h2{fle
 .datesFilter{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.datesFilter button{grid-column:1/-1}
 #cards button{font-size:13px}#cards strong{font-size:27px}
 #jobs{padding:12px}#heading{font-size:26px}main{padding-top:22px}}
+/* Fichas e histórico */
+#rows .item,#board .item{display:block;background:var(--paper);padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#rows .item:has(.expanded:not([hidden])),#board .item:has(.expanded:not([hidden])){border-color:#959cff;box-shadow:0 0 0 2px #797cff19}
+.item .jobHead{display:flex;width:100%;align-items:center;gap:15px;background:color-mix(in srgb,var(--stage) 4%,var(--paper));padding:16px 19px;border:0;text-align:left;font-weight:400}
+.jobHead:hover,.jobHead:focus-visible{outline-offset:-3px}
+.companyTitle{flex:1;min-width:0}.companyTitle b{display:block;font-size:16px;margin-top:3px}
+.companyLine,.state{display:flex;gap:7px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--soft)}
+.companyName,.availability,.jobHead .tag,.chevron{padding:3px 8px;border-radius:7px;background:var(--bg)}
+.companyName,.chevron{background:var(--tint);color:var(--accent);font-weight:650}
+.jobHead .tag{background:color-mix(in srgb,var(--stage) 15%,var(--paper));color:var(--ink);margin:0;font-size:12px}
+.companyLine svg{width:14px;height:14px;margin-right:4px;vertical-align:-2px}
+.chevron svg{margin:0}.jobHead[aria-expanded=true] .chevron svg{transform:rotate(180deg)}
+.expanded{border-top:1px solid var(--line);background:var(--bg);padding:8px 20px 20px}
+.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.fields>div,.eventCard,.jobDescription,.historyList{padding:13px 16px;background:var(--paper);border:1px solid var(--line);border-radius:9px}
+.fields small,.eventCard small{display:block;margin:0;color:var(--soft)}.fields b,.eventCard b{font-size:14px}
+.jobDescription b{display:block;margin-top:12px;font-size:14px}.jobDescription p,.eventCard p{white-space:pre-wrap;margin:3px 0;font-size:14px;color:var(--ink)}
+.notes{background:var(--bg);padding:10px;border-radius:6px}.external{display:inline-block;border:none;color:var(--accent);padding:0;background:none}
+.expanded label,.cvgrid label{display:block;margin:12px 0;font-size:14px}
+.expanded input,.cvgrid input{display:block;width:100%}
+.expanded details,.eventCard details{border:none;margin:8px 0}
+.expanded summary,.proof summary{display:inline-block;background:var(--paper);padding:7px 11px;border-radius:7px;border:1px solid var(--line);font-size:14px;color:var(--ink)}
+.proof,.eventActions{margin:8px 0}.proof summary,.cvLink{color:var(--accent)}
+.eventCard .row time{margin-left:auto;font-size:12px;color:var(--soft)}.eventCard .row{gap:5px}
+.eventCard .eventActions button,.eventCard .eventActions summary{font-size:13px;padding:5px 9px;font-weight:500}
+.eventActions .proof[open]{flex-basis:100%}.eventCard .audit summary{display:list-item;border:none;padding:0;font-size:13px}
+.danger,.eventCard .evError,#cvError{color:#c43946}.dark .danger,.dark .evError,.dark #cvError{color:#ffa6ab}
+#board .jobHead{flex-wrap:wrap}#board .state{order:3;width:100%}#board .fields{grid-template-columns:1fr}
+#board:has(.expanded:not([hidden])){grid-template-columns:1fr}
+#board .expanded{padding:10px}
+#modal:has(.historyList){width:min(94%,900px)}
+#modal .fields small{margin:0}
+#analytics .cohort{grid-column:1/-1;grid-row:2}
+#analytics article:nth-child(6),#analytics article:nth-child(2),#analytics article:nth-child(5),#analytics article:nth-child(7){grid-area:auto / span 6}
+#profileStats,.cvgrid,.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#profileStats{grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 20px}
+.miniMetric,#profileStats .miniMetric{padding:14px;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:14px;font-weight:500}
+.miniMetric strong{font-size:26px}.miniMetric small{margin:0}
+.skillRow{display:grid;grid-template-columns:minmax(80px,1fr) 1fr auto;gap:10px;text-align:left;align-items:center;width:100%;border:none;margin-top:4px}
+#skillReturn{max-height:215px;overflow:auto}
+#drill{max-height:135px}.split>div,.cvgrid article{min-width:0}
+.cvNotice,.score{padding:18px;border-radius:13px;background:#16364a;color:white}
+.score p,.score strong{color:#b9ffe7}.cvgrid article{padding:20px}.cvgrid label{font-weight:600}
+.cvgrid textarea{min-height:225px;margin-top:8px;line-height:1.5;font-weight:400}.cvgrid #cvDesc{min-height:255px}
+#cvFile{border:0;padding:8px 0}.drop{padding:15px;border:1px dashed var(--accent);border-radius:12px;background:var(--tint);cursor:pointer}
+#cvError{margin:12px 0}#cvPage{overflow-wrap:anywhere}#cvPage a{background:var(--paper);color:var(--accent)}
+@media(max-width:780px){#profileStats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cvgrid,.split{grid-template-columns:1fr}
+ .fields{grid-template-columns:1fr 1fr;gap:6px}.fields>div{padding:9px}
+ .jobHead{flex-wrap:wrap}.item .jobHead{padding:12px;gap:8px}.state{order:3;width:100%}
+ .expanded,.historyList,.eventCard,.jobDescription{padding:10px}
+ #cvTab,#jobsTab,#showAnalytics{order:5;flex:1 1 24%;font-size:13px;padding:10px 3px}
+ nav .brand{flex:1 0 45%}nav button svg{margin-right:3px;width:15px}
+ #analytics .cohort{order:-1}#analytics article:nth-child(6){order:0}
+}
+#cvRanking{max-height:410px;overflow:auto}
+.rankItem{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;margin-top:9px;gap:12px}
+.rankItem>b{color:var(--accent);white-space:nowrap}
+.rankItem small{font-weight:400;margin:4px 0}
+#cvAll,#cvClear{margin-top:6px}
+body:not(.dark) .jobHead .companyName,body:not(.dark) .jobHead .tag{color:#3c48ae;background:#edf1ff}
+body:not(.dark) .expanded{background:#f8faff}
+#analytics article.cohort{grid-column:1/-1}
+#profileStats strong{overflow-wrap:anywhere}
 </style>
 <header><nav><div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="#b7f8d5" d="M1 26V16H8V26ZM12 26V9H19V26ZM23 26V2H30V26Z"/></svg>Trilha</div>
 <button id="jobsTab" aria-current="page">Vagas</button>
 <button id="showAnalytics" aria-controls="analytics" hidden>Dashboard</button>
+<button id="cvTab" hidden>Currículo</button>
 <button id="settings" title="Configurações" aria-label="Configurações" hidden></button><a id="login" href="/oauth2/authorization/google" hidden>Entrar com Google</a>
 <form method="post" action="/logout" hidden><input type="hidden" name="_csrf"><button>Sair</button></form></nav></header>
 <main>
@@ -128,6 +192,36 @@ nav .brand{flex:1 0 50%}#jobsTab,#showAnalytics{order:5;flex:1}#jobs .row h2{fle
 <label>Cargo<input required maxlength="500" id="role"></label>
 <button class="primary">Salvar vaga</button></form>
 <p role="alert" id="feedback"></p></dialog><div id="info" role="status">Carregando…</div>
+<div id="cvPage" hidden translate="no">
+ <div class="cvNotice"><b>Comparação local</b> · O currículo fica na memória desta página. Recarregar ou sair apaga o texto. Não enviamos o arquivo ao Drive ou à empresa.</div>
+ <div class="cvgrid">
+  <article>
+   <h2>1. Currículo</h2>
+   <label class="drop" id="drop">Escolha ou arraste o arquivo
+    <small>PDF com texto, DOCX ou TXT · até 5 MB</small>
+    <input id="cvFile" type="file" accept=".pdf,.docx,.txt">
+   </label>
+   <p id="cvState" role="status"></p>
+   <label>Confira o texto extraído ou cole seu currículo<textarea spellcheck="false" id="cvText" maxlength="80000" autocomplete="off" placeholder="Experiência, projetos, resultados, formação e competências…"></textarea></label>
+   <button id="cvAll">Comparar todas as vagas</button> <button id="cvClear">Limpar currículo</button>
+  </article>
+  <article>
+   <h2>2. Descrição da vaga</h2>
+   <select id="cvJob" aria-label="Escolha uma vaga"></select>
+   <label>Requisitos para comparar<textarea id="cvDesc" spellcheck="false" autocomplete="off" maxlength="40000" placeholder="Escolha uma vaga ou cole a descrição aqui. Alterar este campo não edita a vaga."></textarea></label>
+   <label>Outros termos para conferir, separados por vírgula<input id="cvExtras" maxlength="400" placeholder="Ex. Quarkus, Terraform, LGPD"></label>
+   <button class="primary" id="cvRun">Analisar compatibilidade</button>
+  </article>
+ </div>
+ <p role="alert" id="cvError"></p>
+ <article id="cvRanking" hidden></article><div id="cvResult" hidden></div>
+ <details><summary>Como interpretar esta análise de ATS</summary>
+ <p>Um ATS organiza currículos e processos de seleção. Cada ferramenta e empresa pode usar critérios diferentes. Aqui comparamos expressões de um vocabulário de tecnologia, seus sinônimos e os termos adicionais que você fornecer. Cada termo distinto tem o mesmo peso. A cobertura não mede proficiência, contexto, tempo de experiência nem probabilidade de contratação.</p>
+ <p>Confira se o texto está na ordem certa, principalmente quando há tabelas, colunas ou imagens. Destaque experiências reais que atendam aos requisitos. Não inclua habilidades que você não possui.</p>
+ <a class="download" target="_blank" rel="noreferrer" href="https://support.greenhouse.io/hc/en-us/articles/200989175-Unsuccessful-resume-parse">Greenhouse · Limitações de leitura</a>
+ <a class="download" target="_blank" rel="noreferrer" href="https://www.gupy.io/blog-do-emprego/boas-praticas-curriculo-gupy">Gupy · Boas práticas de currículo</a>
+ </details>
+</div>
 <div id="cards"></div>
 <div hidden id="parking"><div id="tools" class="row"><button hidden id="sync">Google Sheets</button><button hidden id="refresh">Atualizar</button><button id="theme">Tema escuro</button></div></div><p id="analyticsError" role="status"></p>
 <div id="analytics" hidden>
@@ -145,6 +239,11 @@ nav .brand{flex:1 0 50%}#jobsTab,#showAnalytics{order:5;flex:1}#jobs .row h2{fle
 <article><div class="row"><h2>Agenda de prazos</h2><select id="month" aria-label="Mês dos prazos"></select></div><div id="dates"></div></article>
 <article><h2>Inscrições por mês</h2><div id="months"></div><small id="missing"></small></article>
 <article><h2>Tecnologias nas vagas</h2><div id="tech"></div><small id="coverage"></small></article>
+<article class="cohort"><h2>Resultados por mês de inscrição</h2>
+<p>Os indicadores abaixo seguem o período selecionado acima. Clique nas linhas para conferir as vagas.</p>
+<div id="profileStats"></div><div class="split"><div><h2>Retorno por tecnologia</h2><div id="skillReturn"></div><small>Retornos sobre inscrições com o termo na descrição. Uma vaga pode contar em várias tecnologias.</small></div>
+<div><h2>Tempo sem retorno</h2><div id="ages"></div><small>Inscrições sem resposta com data válida. Cada uma aparece em uma única faixa.</small></div></div>
+<small>Os demais painéis mostram o histórico completo.</small></article>
 </div>
 <section id="dist"><div class="row"><h2>Distribuição por etapa</h2><button id="clear">Ver todas</button></div>
 <div id="bars"></div><div id="legend"></div></section>
@@ -182,6 +281,10 @@ function pick(parent,label,key,count){
 }
 const groups={'Todas':()=>true,'Processos ativos':v=>[1,2].includes(stage(v)),'Em entrevista':v=>stage(v)===2,'Propostas ou aprovações':v=>stage(v)===3};
 const paths={
+ cvTab:'M5 3h10l4 4v14H5z M14 3v6h5 M9 13h6 M9 17h6',
+ empresa:'M5 21V3h14v18 M9 21v-5h6v5 M9 7h1 M14 7h1 M9 11h1 M14 11h1',
+ calendar:'M4 5h16v16H4z M4 10h16 M8 3v4 M16 3v4 M9 15h6 M12 12v6',
+ down:'M6 9l6 6 6-6',
  settings:'M10 3h4l1 3 3-1 2 3-2 3v2l2 3-2 3-3-1-1 3h-4l-1-3-3 1-2-3 2-3v-2L4 8l2-3 3 1z M15 12a3 3 0 1 0-6 0 3 3 0 1 0 6 0',
  jobsTab:'M3 7h18v13H3z M8 7V4h8v3 M3 12h18 M12 11v3',
  showAnalytics:'M3 3v18h18 M8 16v-4 M13 16V6 M18 16V9',
@@ -196,9 +299,10 @@ function icon(b,k){
  svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
  const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',paths[k]);svg.append(path);b.prepend(svg);
 }
-for(const key of Object.keys(paths))if(key!=='open')icon($(key),key);
+for(const key of Object.keys(paths))if($(key))icon($(key),key);
 
 function render(){
+ if(!$("cvPage").hidden)opcoesCv();
  for(const id of ['cards','bars','legend','rows','board'])$(id).replaceChildren();
  for(const [label,test] of Object.entries(groups))pick($('cards'),label,label,data.filter(test).length);
  stages.forEach((s,i)=>{
@@ -221,17 +325,7 @@ function render(){
  $('rows').hidden=kanban;$('board').hidden=!kanban;
  $('list').className=kanban?'':'active';$('kanban').className=kanban?'active':'';
  function item(parent,v){
-  const row=add(parent,'article','','item');row.style.setProperty('--stage',colors[stage(v)]);
-  const cell=add(row,'div','','companyTitle');add(cell,'small',v.empresa);add(cell,'b',v.cargo);
-  const state=add(row,'div','','state');
-  add(state,'span',names[Number(v.status.slice(1))]||v.status,'tag');
-  add(state,'small',({V01:'Anúncio aberto',V02:'Anúncio encerrado'})[v.disponibilidade]||'Não verificado');
-  const dates=add(row,'div','','cardDates');
-  for(const [k,label] of [['cadastro','Cadastro'],['inscricao','Candidatura'],['atualizacao','Atualização'],['prazo','Prazo']]){
-   const field=add(dates,'div','');add(field,'small',label);
-   add(field,'time',v[k]?v[k].split('-').reverse().join('/'):'—');
-  }
-  const open=add(row,'button','Detalhes e histórico');icon(open,'open');open.onclick=()=>details(v);
+  cartao(parent,v);
  }
  if(!kanban)visible.forEach(v=>item($('rows'),v));
  else stages.forEach((s,i)=>{
@@ -259,7 +353,7 @@ async function start(){
    const d=await response.json();data=d.vagas;$('showAnalytics').hidden=!d.vinculada;csrf=d.csrf;$('newJob').hidden=!d.vinculada;
    $('settings').hidden=false;
    $('sync').hidden=d.email!=='Base local';
-   $('refresh').hidden=!d.vinculada;
+   $('refresh').hidden=$('cvTab').hidden=!d.vinculada;
    if(!$('sync').hidden){
     $('settings').hidden=false;$('addEvent').hidden=false;
     central().catch(()=>$('analyticsError').textContent='Configurações indisponíveis.');
@@ -272,7 +366,8 @@ async function start(){
   }
  }catch{$('info').textContent='Falha ao carregar a sessão. Recarregue a página.'}
  render();
- if(location.hash==='#dashboard'&&!$('showAnalytics').hidden)$('showAnalytics').click();
+ if(location.hash==='#curriculo'&&!$('cvTab').hidden)$('cvTab').click();
+ else if(location.hash!=='#vagas'&&!$('showAnalytics').hidden)$('showAnalytics').click();
 }
 let simulated=false,csrf;
 function modal(title,create){
@@ -289,7 +384,7 @@ async function save(path,body){
 }
 async function finish(){
  $('modal').close();$('clear').click();
- if(!simulated)location.reload();
+ if(!simulated){if($('analytics').hidden)history.replaceState(null,'','#vagas');location.reload()}
 }
 $('create').onsubmit=async e=>{
  e.preventDefault();
@@ -309,7 +404,7 @@ let request=0;
 const tipos={E01:'Confirmação automática',E02:'Etapa desbloqueada',E03:'Etapa concluída',E04:'Entrevista',E05:'Aprovação ou proposta',E06:'Reprovação',E07:'Anúncio encerrado',E08:'Atualização manual',E09:'Solicitação de informação',E10:'Mudança de status'};
 function eventForm(box,v,events){
  const panel=add(box,'details','');
- add(panel,'summary','Registrar evento');
+ add(panel,'summary','Registrar atualização');
  const form=add(panel,'form','');
  function campo(nome,tag='input',tipo){
   const el=add(add(form,'label',nome),tag,'');if(tipo)el.type=tipo;return el;
@@ -400,11 +495,6 @@ function editor(panel,title,action){
 function ficha(box,v,f){
  const c=f.campos;
  const prazo=c.prazo?.replace(/^(\d\d)\/(\d\d)\/(\d{4})$/,'$3-$2-$1')||'';
- if(c.acao||prazo){
-  const info=add(box,'article','');
-  add(info,'b',c.acao||'Prazo');
-  if(prazo)add(info,'p',prazo.replace(/^(\d{4})-(\d\d)-(\d\d)$/,'$3/$2/$1'));
- }
  const field=editor(box,'Editar vaga e próximos passos',async({empresa,cargo,...campos})=>{
   if(!empresa.trim()||!cargo.trim())throw Error('Informe a empresa e o cargo.');
   if(simulated)Object.assign(v,{empresa,cargo,campos});
@@ -435,22 +525,113 @@ function ficha(box,v,f){
  const file=upload('arquivo','PDF, PNG, JPG ou TXT · até 5 MB','','file');
  file.required=true;file.accept='.pdf,.png,.jpg,.jpeg,.txt';
 }
-function corrigir(item,ev,f,v){
- const ajustes=f.revisoes.filter(x=>x.evento===ev.id);
- for(const a of ajustes){
-  add(item,'small','Correção · '+a.data);
-  add(item,'p',a.descricao);
- }
- if(simulated||ev.situacao==='EXCLUÍDO')return;
- const field=editor(item,'Corrigir descrição',async({descricao})=>{
-  await save('/'+v.id+'/correcoes',{versao:v.versao,evento:ev.id,descricao});
- });
- field('descricao','Novo texto · preserva o original e a etapa',ajustes.at(-1)?.descricao||ev.descricao,'textarea',2000).required=true;
+function dataBr(d){
+ if(!d)return 'Não informada';
+ if(/^\d{4}-\d\d-\d\dT/.test(d))return new Date(d).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});
+ return d.replace(/^(\d{4})-(\d\d)-(\d\d)$/,'$3/$2/$1');
 }
-async function details(v){
+function cartao(parent,v){
+ const row=add(parent,'article','','item');row.style.setProperty('--stage',colors[stage(v)]);
+ const open=add(row,'button','','jobHead');open.setAttribute('aria-expanded','false');
+ const cell=add(open,'span','','companyTitle'),line=add(cell,'span','','companyLine');
+ const company=add(line,'span',v.empresa,'companyName');icon(company,'empresa');
+ const stamp=add(line,'span','Criado em '+dataBr(v.criadoEm||v.cadastro));icon(stamp,'calendar');
+ add(cell,'b',v.cargo);
+ const state=add(open,'span','','state');
+ add(state,'span',names[Number(v.status.slice(1))]||v.status,'tag');
+ add(state,'span',({V01:'Aberta',V02:'Encerrada'})[v.disponibilidade]||'Não verificada','availability');
+ icon(add(open,'span','','chevron'),'down');
+ const box=add(row,'div','','expanded');box.hidden=true;
+ open.onclick=()=>{
+  const abrir=box.hidden;
+  for(const other of document.querySelectorAll('.expanded:not([hidden])')){
+   other.hidden=true;other.previousElementSibling.setAttribute('aria-expanded','false');other.replaceChildren();
+  }
+  if(!abrir){++request;return}
+  box.hidden=false;open.setAttribute('aria-expanded','true');details(v,box);
+ };
+}
+function provas(box,raw,files,v){
+ if(!raw&&!files.length)return;
+ const pane=add(box,'details','','proof');add(pane,'summary','Evidências');
+ for(const url of (raw||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean)){
+  if(!/^https?:\/\/\S+$/i.test(url)){add(pane,'p',url);continue}
+  const a=add(pane,'a',url.startsWith('https://drive.google.com/file/d/')?'Abrir no Google Drive':url,'download');
+  a.href=url;a.target='_blank';a.rel='noopener noreferrer';
+ }
+ for(const f of files){
+  const a=add(pane,'a','Baixar · '+f.nome+(f.drive?'':' · Envio pendente'),'download');
+  a.href='/painel/vagas/'+v.id+'/anexos/'+f.id;
+ }
+}
+function auditoria(item,ev,f){
+ let registros=[];
+ if(ev.auditoria)try{registros=[].concat(JSON.parse(ev.auditoria)).filter(Boolean)}catch{registros=[ev.auditoria]}
+ const ajustes=f.revisoes.filter(a=>a.evento===ev.id);
+ if(!registros.length&&!ajustes.length)return;
+ const log=add(item,'details','','audit');add(log,'summary','Histórico de alterações');
+ for(const a of registros){
+  if(Array.isArray(a.anterior)){
+   add(log,'b',[a.operacao,dataBr(a.data)].join(' · '));
+   add(log,'p',[a.anterior[3],a.anterior[5],a.anterior[6],a.acao].filter(Boolean).join('\n'));
+  }else add(log,'p',typeof a==='string'?a:JSON.stringify(a,null,2));
+ }
+ for(const a of ajustes)add(log,'p',dataBr(a.data)+' · Correção local · '+a.descricao);
+}
+function blocoEventos(box,events,f,v){
+ const lista=add(box,'article','','historyList');add(lista,'h2','Histórico de eventos');
+ if(!events.length)add(lista,'p','Nenhum evento registrado.');
+ for(const ev of [...events].reverse()){
+  const item=add(lista,'article','','eventCard');
+  const head=add(item,'div','','row');
+  add(head,'b',tipos[ev.codigo]||ev.codigo);add(head,'time',dataBr(ev.data));
+  add(item,'p',ev.descricao);add(item,'small',[ev.fonte,ev.conclusao,ev.situacao==='EXCLUÍDO'?'Excluído':''].filter(Boolean).join(' · '));
+  if(ev.prazo||ev.acao)add(item,'p',[ev.prazo&&dataBr(ev.prazo),ev.acao].filter(Boolean).join(' · '));
+  const actions=add(item,'div','','row eventActions');
+  const error=add(item,'p','','evError');error.setAttribute('role','alert');
+  const revise=async(excluir,campos={})=>{
+   if(!confirm(excluir?'Excluir este evento do histórico ativo e recalcular a vaga? O registro de auditoria será mantido. A mudança será sincronizada.':'Salvar e sincronizar a alteração deste evento?'))return false;
+   await save('/'+v.id+'/revisar',{evento:ev.id,versao:v.versao,excluir,...campos});
+   finish();return true;
+  };
+  if(!simulated&&ev.situacao!=='EXCLUÍDO'){
+   const edit=add(actions,'button','Editar'),remove=add(actions,'button','Excluir','danger');
+   const form=add(item,'form','','editEvent');form.hidden=true;
+   edit.onclick=()=>{form.hidden=!form.hidden;edit.textContent=form.hidden?'Editar':'Cancelar'};
+   remove.onclick=async()=>{try{await revise(true)}catch{error.textContent='Não foi possível excluir. Verifique se o evento sustenta o status atual, tem anexos pendentes ou foi alterado.'}};
+   for(const [k,n,max] of [['descricao','Descrição',2000],['evidencia','Links de evidência · um por linha',45000],['prazo','Prazo',100],['acao','Próxima ação',500]]){
+    const el=add(add(form,'label',n),k==='prazo'||k==='acao'?'input':'textarea','');
+    el.value=ev[k]||'';el.name=k;el.maxLength=max;el.required=k==='descricao';
+   }
+   add(form,'button','Salvar alterações','primary');
+   form.onsubmit=async e=>{e.preventDefault();try{await revise(false,Object.fromEntries(new FormData(form)))}catch{error.textContent='Confira descrição, prazo, links e anexos pendentes. Atualize a vaga se houver conflito.'}};
+  }
+  provas(actions,ev.evidencia,(f.arquivos||[]).filter(x=>x.evento===ev.id),v);
+  auditoria(item,ev,f);
+ }
+}
+function resumoFicha(box,v,f,events){
+ const c=f.campos,info=add(box,'article','','jobDescription');
+ if(/^https?:\/\/\S+$/i.test(c.link||'')){
+  const a=add(info,'a','Abrir link da vaga','external');a.href=c.link;a.target='_blank';a.rel='noopener noreferrer';icon(a,'open');
+ }
+ add(info,'b','Descrição da vaga');add(info,'p',c.descricao||'Descrição não informada.');
+ add(info,'b','Observações');add(info,'p',c.observacoes||'Sem observações.','notes');
+ const grid=add(box,'div','','fields');
+ const ultimo=events.filter(e=>e.situacao!=='EXCLUÍDO').at(-1);
+ for(const [k,x] of [['ID',v.chave||v.id],['Inscrição',dataBr(v.inscricao)],['Última atualização',dataBr(v.atualizadoEm||ultimo?.data||v.atualizacao)],['Fonte',v.fonte||ultimo?.fonte],['Prazo',c.prazo?dataBr(c.prazo):'Não informado'],['Próxima ação',c.acao]]){
+  const field=add(grid,'div','');add(field,'small',k);add(field,'b',x||'—');
+ }
+ provas(box,v.evidencia||ultimo?.evidencia,[],v);
+ if(!simulated)add(box,'button','Comparar com meu currículo','cvLink').onclick=()=>abrirAnalise(v,c.descricao);
+}
+
+async function details(v,inline){
  const n=++request;
- modal(v.empresa,false);
- const box=$('detail');add(box,'p',v.cargo+' · '+names[Number(v.status.slice(1))]);
+ if(!inline)modal(v.empresa,false);
+ const box=inline||$('detail');box.replaceChildren();
+ if(!inline)add(box,'p',v.cargo+' · '+names[Number(v.status.slice(1))]);
+ const falha=add(box,'p','','evError');falha.setAttribute('role','alert');
  if(v.status==='C00' && v.disponibilidade!=='V02'){
   add(box,'button','Confirmar candidatura realizada','primary').onclick=async()=>{
    try{
@@ -458,7 +639,7 @@ async function details(v){
      v.status='C01';v.inscrito=true;v.events.push({codigo:'E08',descricao:'Candidatura realizada',data:new Date().toLocaleString('pt-BR')});
     }else await save('/'+v.id+'/confirmacao',{versao:v.versao});
     finish();
-   }catch(err){$('feedback').textContent=err.message}
+   }catch(err){falha.textContent=err.message}
   };
  }
  try{
@@ -470,33 +651,15 @@ async function details(v){
    const response=await fetch('/painel/vagas/'+v.id+'/ficha',{redirect:'error'});
    if(!response.ok)throw Error();
    f=await response.json();
-   if(f.versao!==v.versao){if(n===request)$('feedback').textContent='Vaga alterada. Atualize a página.';return}
+   if(f.versao!==v.versao){if(n===request)falha.textContent='Vaga alterada. Atualize a página.';return}
   }
   if(n!==request)return;
-  ficha(box,v,f);
+  resumoFicha(box,v,f,events);
   eventForm(box,v,events);
-  if(!$('sync').hidden)acao(box,'Mover para a lixeira',()=>mover(v,true));
-  if(!events.length)add(box,'p','Nenhum evento registrado.');
-  for(const ev of [...events].reverse()){
-   const item=add(box,'article','');
-   add(item,'b',tipos[ev.codigo]||ev.codigo);
-   const when=ev.data?.includes('T')?new Date(ev.data).toLocaleString('pt-BR'):ev.data;
-   add(item,'small',[when,ev.codigo,ev.situacao,ev.fonte].filter(Boolean).join(' · '));
-   add(item,'p',ev.descricao);
-   corrigir(item,ev,f,v);
-   if(ev.prazo||ev.acao)add(item,'p',[ev.prazo,ev.acao].filter(Boolean).join(' · '));
-   if(ev.auditoria){const audit=add(item,'details','');add(audit,'summary','Auditoria');add(audit,'p',ev.auditoria)}
-   for(const url of (ev.evidencia||'').split(/\r?\n/).filter(Boolean)){
-    if(!/^https?:\/\/\S+$/i.test(url)){add(item,'small',url);continue}
-    const a=add(item,'a',url.startsWith('https://drive.google.com/file/d/')?'Abrir evidência no Drive':url,'download');
-    a.href=url;a.target='_blank';a.rel='noopener noreferrer';
-   }
-   for(const f1 of (f.arquivos||[]).filter(x=>x.evento===ev.id)){
-    const a=add(item,'a','Baixar · '+f1.nome+(f1.drive?'':' · Envio pendente'),'download');
-    a.href='/painel/vagas/'+v.id+'/anexos/'+f1.id;
-   }
-  }
- }catch{if(n===request)$('feedback').textContent='Falha ao carregar o histórico.'}
+  ficha(box,v,f);
+  blocoEventos(box,events,f,v);
+  if(!$('sync').hidden)acao(box,'Mover para a lixeira',()=>mover(v,true),'danger');
+ }catch{if(n===request)falha.textContent='Falha ao carregar o histórico.'}
 }
 function plot(id,pairs,base){
  const area=$(id);area.replaceChildren();
@@ -508,6 +671,51 @@ function plot(id,pairs,base){
   add(line,'b',count);
  }
 }
+function retrato(lista,porId){
+ const root=$('profileStats');root.replaceChildren();
+ const contagem=lista.length;
+ const taxas=(n,d)=>d?(n/d).toLocaleString('pt-BR',{style:'percent',maximumFractionDigits:1}):'—';
+ const tempos=lista.filter(x=>x.dia&&x.primeiraResposta&&x.primeiraResposta>=x.dia&&x.primeiraResposta<=hoje()).map(x=>(Date.parse(x.primeiraResposta)-Date.parse(x.dia))/diaMs).sort((a,b)=>a-b);
+ const n=tempos.length,mediana=n?(tempos[Math.floor(n/2)]+tempos[Math.floor((n-1)/2)])/2:null;
+ const confirmacoes=lista.filter(x=>x.automatica&&!x.retorno);
+ const entrevistas=lista.filter(x=>x.entrevista),ofertas=entrevistas.filter(x=>x.proposta);
+ const atrasadas=lista.filter(x=>{const v=porId.get(x.id);return v&&[1,2].includes(stage(v))&&v.prazo&&v.prazo<hoje()});
+ for(const [nome,valor,dica,grupo] of [
+  ['Mediana de resposta',n?mediana.toLocaleString('pt-BR')+' dias':'—',n+' retornos datados',null],
+  ['Só confirmação automática',confirmacoes.length,taxas(confirmacoes.length,contagem)+' das inscrições',confirmacoes],
+  ['Entrevistas com proposta',taxas(ofertas.length,entrevistas.length),ofertas.length+' de '+entrevistas.length+' com ambas as etapas',ofertas],
+  ['Prazos vencidos',atrasadas.length,'Processos ativos',atrasadas]]){
+  const b=add(root,grupo?'button':'div','','miniMetric');
+  add(b,'span',nome);add(b,'strong',valor);add(b,'small',dica);
+  if(grupo)b.onclick=()=>mostrarGrupo(nome,grupo);
+ }
+ function mostrarGrupo(titulo,itens){
+  modal(titulo,false);const box=$('detail');
+  if(!itens.length)add(box,'p','Nenhum caso no período.');
+  for(const r of itens){const v=porId.get(r.id);if(v)add(box,'button',v.empresa+' · '+v.cargo,'deadline').onclick=()=>details(v)}
+ }
+ const skill=$('skillReturn');skill.replaceChildren();
+ const termos=new Map();
+ for(const r of lista)for(const nome of r.termos||[]){
+  if(!termos.has(nome))termos.set(nome,[]);
+  termos.get(nome).push(r);
+ }
+ if(!termos.size)add(skill,'p','Sem tecnologias reconhecidas nas descrições deste período.');
+ for(const [nome,grupo] of [...termos].sort((a,b)=>b[1].length-a[1].length)){
+  const sim=grupo.filter(r=>r.retorno).length;
+  const b=add(skill,'button','','skillRow');add(b,'span',nome);const p=add(b,'progress','');p.max=grupo.length;p.value=sim;
+  add(b,'span',sim+'/'+grupo.length+' · '+taxas(sim,grupo.length));b.onclick=()=>mostrarGrupo(nome,grupo);
+ }
+ const idades=$('ages');idades.replaceChildren();
+ const sem=lista.filter(x=>!x.retorno&&x.dia&&x.dia<=hoje());
+ for(const [de,ate,label] of [[0,7,'Até 6 dias'],[7,15,'7 a 14 dias'],[15,30,'15 a 29 dias'],[30,Infinity,'30 dias ou mais']]){
+  const grupo=sem.filter(x=>{const dias=(Date.parse(hoje())-Date.parse(x.dia))/diaMs;return dias>=de&&dias<ate});
+  const b=add(idades,'button','','skillRow');add(b,'span',label);
+  const p=add(b,'progress','');p.max=sem.length||1;p.value=grupo.length;
+  add(b,'span',grupo.length+' · '+taxas(grupo.length,sem.length));b.onclick=()=>mostrarGrupo(label,grupo);
+ }
+}
+
 let indicador='pendente';
 function desempenho(a){
  const periodo=$('period'), anterior=periodo.value;
@@ -522,6 +730,7 @@ function desempenho(a){
  const porId=new Map(data.map(v=>[v.id,v]));
  function mostrar(){
   const lista=(a.resultados||[]).filter(r=>!periodo.value||(r.dia?.slice(0,7)||'?')===periodo.value);
+  retrato(lista,porId);
   const painel=$('indicators'), vagas=$('drill');
   painel.replaceChildren();vagas.replaceChildren();
   for(const [key,label] of [['todas','Inscrições'],['retorno','Com retorno'],['pendente','Sem retorno'],['entrevista','Entrevistas'],['proposta','Propostas ou aprovações']]){
@@ -568,7 +777,7 @@ async function ajustes(){
  const box=$('detail');
  try{
   await central();
-  add(box,'p','Trilha 0.9.1 · Dados armazenados neste computador');
+  add(box,'p','Trilha 0.9.2 · Dados armazenados neste computador');
   const label=add(box,'label','Meta semanal de inscrições');
   const meta=add(label,'input','');Object.assign(meta,{type:'number',min:1,max:999,value:preferencias.meta,required:true});
   acao(box,'Salvar meta',async()=>{
@@ -702,7 +911,163 @@ function analytics(a){
  }
  choices.value=mesAtual;if(choices.selectedIndex<0)choices.selectedIndex=0;choices.onchange=agenda;agenda();
 }
+function opcoesCv(){
+ const box=$('cvJob'),valor=box.value;
+ box.replaceChildren(new Option('Colar descrição manualmente',''));
+ for(const v of data)box.add(new Option(v.empresa+' · '+v.cargo,v.id));
+ if([...box.options].some(o=>o.value===valor))box.value=valor;
+}
+let leitura=0,buscaVaga=0;
+function limparAnalise(){
+ $('cvResult').replaceChildren();$('cvResult').hidden=true;$('cvError').textContent='';
+}
+function limparCv(){
+ limparRanking();
+ leitura++;$('cvFile').value='';$('cvState').textContent='';$('cvText').value='';limparAnalise();
+}
+$('cvClear').onclick=limparCv;
+addEventListener('pagehide',limparCv);
+for(const k of ['cvText','cvDesc','cvExtras'])$(k).oninput=()=>{limparAnalise();if(k!=='cvDesc')limparRanking();if(k==='cvText')leitura++;if(k==='cvDesc')buscaVaga++};
+async function abrirCv(file){
+ if(!file)return;
+ limparRanking();const seq=++leitura;
+ limparAnalise();$('cvText').value='';$('cvState').textContent='Lendo o arquivo localmente…';
+ try{
+  const {ler}=await import('/painel/ats/leitura.mjs');
+  const {texto,avisos}=await ler(file);
+  if(seq!==leitura)return;
+  $('cvText').value=texto;
+  $('cvState').textContent=file.name+' · '+texto.split(/\s+/).length+' palavras. '+avisos.join(' ');
+ }catch(e){
+  if(seq!==leitura)return;
+  $('cvState').textContent=(/^(Escolha|Limite|DOCX|Nenhum|Use |Texto muito)/.test(e.message)?e.message:'Falha ao ler o arquivo. Confira se está protegido ou cole o texto.');
+ }
+}
+$('cvFile').onchange=e=>abrirCv(e.target.files[0]);
+$('drop').ondragover=e=>e.preventDefault();
+$('drop').ondrop=e=>{e.preventDefault();$('cvFile').value='';abrirCv(e.dataTransfer.files[0])};
+$('cvJob').onchange=async()=>{
+ const id=$('cvJob').value,seq=++buscaVaga;
+ $('cvDesc').value='';limparAnalise();
+ if(!id)return;
+ try{
+  const r=await fetch('/painel/vagas/'+encodeURIComponent(id)+'/ficha',{redirect:'error',cache:'no-store'});
+  if(!r.ok)throw Error();
+  const f=await r.json();
+  if(seq!==buscaVaga)return;
+  $('cvDesc').value=f.campos.descricao||'';
+  if(!$('cvDesc').value.trim())$('cvError').textContent='Essa vaga ainda não tem descrição. Cole o texto para analisar.';
+ }catch{if(seq===buscaVaga)$('cvError').textContent='Não foi possível abrir a descrição.'}
+};
+const vocabulario=[
+ 'Java','Spring Boot|SpringBoot','Spring Framework|Spring MVC','Kotlin','Android','Jetpack Compose','API REST|APIs REST|RESTful|REST API|REST APIs|APIs RESTful',
+ 'SQL','PostgreSQL|Postgres','Oracle','MySQL','SQL Server','NoSQL','MongoDB','Redis','JPA','Hibernate','JDBC','Maven','Gradle',
+ 'JavaScript|JS','TypeScript|TS','Node.js|NodeJS|Node JS','React|ReactJS|React.js','React Native','Angular','Vue|Vue.js','HTML|HTML5','CSS|CSS3','PHP','Python','C#','.NET|dotnet','C++','Golang','Flutter',
+ 'Git','GitHub','GitLab','Docker','Kubernetes|K8s','AWS|Amazon Web Services','GCP|Google Cloud','Azure','Linux','CI/CD|CI CD','Jenkins','Terraform',
+ 'JUnit|JUnit5','Mockito','Testes unitários|Unit testing|Unit tests','Testes de integração|Integration tests','Testes automatizados','TDD','SOLID','Clean Code',
+ 'Microsserviços|Microservices|Micro-serviços|Microserviços','Kafka','RabbitMQ','Mensageria','GraphQL','OAuth|OAuth2','JWT','Scrum','Kanban','Agile|Métodos ágeis|Metodologias ágeis',
+ 'Power BI','Excel','ETL','Inglês|English','Espanhol|Spanish','Comunicação|Communication','Trabalho em equipe|Teamwork','Resolução de problemas|Problem solving'];
+function normalCv(x){return x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim()}
+function termoCv(s){
+ const opcoes=s.split('|').map(normalCv).filter(Boolean).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+ return new RegExp('(?:^|[^a-z0-9])(?:'+opcoes.join('|')+')(?![a-z0-9])');
+}
+let rankingSeq=0;
+async function compararTodas(){
+ const cv=$('cvText').value.trim(),box=$('cvRanking');
+ if(!cv){$('cvError').textContent='Carregue um currículo para comparar com as vagas.';return}
+ const seq=++rankingSeq;
+ box.hidden=false;box.replaceChildren();add(box,'p','Lendo as descrições locais…');$('cvError').textContent='';
+ try{
+  const r=await fetch('/painel/descricoes',{cache:'no-store',redirect:'error'});
+  if(!r.ok)throw Error();
+  const vagas=await r.json();
+  if(seq!==rankingSeq)return;
+  const resultados=[],mapa=new Map(data.map(v=>[v.id,v]));
+  for(const vaga of vagas){
+   if(!mapa.has(vaga.id))continue;
+   const itens=cruzar(cv,vaga.descricao,false);
+   if(!itens.length)continue;
+   const faltam=itens.filter(x=>!x.achou),qtd=itens.length-faltam.length;
+   resultados.push({v:mapa.get(vaga.id),descricao:vaga.descricao,faltam,total:itens.length,qtd,taxa:qtd/itens.length});
+  }
+  box.replaceChildren();add(box,'h2','Cobertura por vaga');
+  add(box,'p',resultados.length+' de '+data.length+' vagas com descrição e termos reconhecidos. Ordenação por cobertura e, em caso de empate, número de termos encontrados. Compare também o tamanho da amostra.');
+  for(const x of resultados.sort((a,b)=>b.taxa-a.taxa||b.qtd-a.qtd)){
+   const b=add(box,'button','','rankItem');
+   const linha=add(b,'span','');add(linha,'b',x.v.empresa+' · '+x.v.cargo);
+   add(linha,'small',x.faltam.length?'Revisar · '+x.faltam.slice(0,5).map(y=>y.nome).join(', '):'Todos os termos identificados aparecem no currículo.');
+   add(b,'b',x.qtd+'/'+x.total+' · '+Math.round(100*x.taxa)+'%');
+   b.onclick=()=>{buscaVaga++;$('cvJob').value=x.v.id;$('cvDesc').value=x.descricao;compararCv()};
+  }
+  box.scrollIntoView({block:'start'});
+ }catch{box.replaceChildren();add(box,'p','Não foi possível carregar as descrições. Confira a sessão.')}
+}
+$('cvAll').onclick=compararTodas;
+function limparRanking(){
+ rankingSeq++;$('cvRanking').replaceChildren();$('cvRanking').hidden=true;
+}
+function cruzar(cv,desc,detalhar=true){
+ const nc=normalCv(cv),nd=normalCv(desc),lista=[],vistos=new Set();
+ const extras=$('cvExtras').value.split(',').map(s=>s.trim()).filter(Boolean);
+ for(const termo of [...vocabulario,...extras]){
+  const rx=termoCv(termo),nome=termo.split('|')[0].trim();
+  if(!nome||vistos.has(normalCv(nome))||!rx.test(nd))continue;
+  termo.split('|').forEach(x=>vistos.add(normalCv(x)));
+  const achou=rx.test(nc);
+  const trecho=!detalhar?'':(achou?cv:desc).split(/[\n;]+|\.\s+/).find(l=>rx.test(normalCv(l)))||'';
+  lista.push({nome,achou,trecho});
+ }
+ return lista;
+}
+function compararCv(){
+ limparAnalise();
+ const cv=$('cvText').value.trim(),desc=$('cvDesc').value.trim(),area=$('cvResult');
+ if(!cv||!desc){$('cvError').textContent='Preencha o currículo e a descrição da vaga.';return}
+ const lista=cruzar(cv,desc),nc=normalCv(cv);
+ area.hidden=false;
+ const presentes=lista.filter(t=>t.achou),faltam=lista.filter(t=>!t.achou);
+ const topo=add(area,'article','','score');
+ add(topo,'h2','Cobertura dos termos da vaga');
+ add(topo,'strong',lista.length?Math.round(100*presentes.length/lista.length)+'%':'Sem termos reconhecidos');
+ add(topo,'p',lista.length?presentes.length+' de '+lista.length+' termos também aparecem no currículo. Este índice não prevê aprovação.':'Acrescente termos específicos da descrição e repita a análise.');
+ const grid=add(area,'div','','cvgrid');
+ for(const [titulo,itens] of [['No currículo',presentes],['Para revisar',faltam]]){
+  const card=add(grid,'article','');add(card,'h2',titulo+' · '+itens.length);
+  for(const t of itens){
+   const detalhe=add(card,'details','');add(detalhe,'summary',t.nome);add(detalhe,'p',(t.achou?'Currículo · ':'Vaga · ')+t.trecho);
+  }
+  if(!itens.length)add(card,'p','Nenhum termo neste grupo.');
+ }
+ const checks=add(area,'article','');add(checks,'h2','Revisão antes de enviar');
+ const avisos=[];
+ if(!/\S+@\S+\.\S+/.test(cv))avisos.push('Não encontrei e-mail no texto extraído. Confira os contatos.');
+ if(!/experiencia|projetos|experience|projects/.test(nc))avisos.push('Identifique as seções de experiência ou projetos com títulos claros.');
+ if(!/formacao|educacao|education|graduacao/.test(nc))avisos.push('Confira se a formação está legível no texto.');
+ if(!/\d+\s*(%|ms\b|horas\b|usuarios\b|clientes\b|requisicoes\b)/.test(nc))avisos.push('Se tiver métricas verificáveis, inclua o impacto do trabalho em tempo, volume ou resultados.');
+ if(faltam.length)avisos.push('Confira os requisitos de '+faltam.slice(0,3).map(t=>t.nome).join(', ')+'. Se tiver experiência, descreva o projeto, sua contribuição e o resultado.');
+ const anos=desc.match(/(?:pelo menos |mínimo de )?\d+\+?\s*anos?[^.;\n]{0,100}/gi);
+ if(anos)avisos.push('Valide manualmente a experiência pedida · '+anos.join(' / '));
+ for(const x of avisos)add(checks,'p',x);
+ if(!avisos.length)add(checks,'p','Revise a ordem de leitura e confira datas e requisitos de experiência.');
+ area.scrollIntoView({block:'start'});
+}
+$('cvRun').onclick=compararCv;
+function abrirAnalise(v,texto){
+ $('modal').close();$('cvTab').click();buscaVaga++;
+ $('cvJob').value=v.id;$('cvDesc').value=texto||'';limparAnalise();scrollTo(0,0);
+}
+
+$('cvTab').onclick=()=>{
+ tab(false);$('cvPage').hidden=false;
+ for(const id of ['jobs','dist','cards','newJob'])$(id).hidden=true;
+ $('heading').textContent='Currículo e vaga';$('jobsTab').setAttribute('aria-current','false');
+ $('cvTab').setAttribute('aria-current','page');opcoesCv();history.replaceState(null,'','#curriculo');
+};
 function tab(dash){
+ $('cvPage').hidden=true;$('cvTab').setAttribute('aria-current','false');
+ for(const el of document.querySelectorAll('.expanded:not([hidden])')){el.hidden=true;el.previousElementSibling.setAttribute('aria-expanded','false');el.replaceChildren()}
+
  for(const id of ['jobs','dist','cards','newJob'])$(id).hidden=dash;
  $('heading').textContent=dash?'Dashboard analítico':'Minhas candidaturas';
  $('analytics').hidden=!dash;
@@ -843,11 +1208,11 @@ async function atualizarSync(retorno){
  try{
   const s=retorno?await sheets('agendar',{}):await sheets('status');
   $('info').textContent='Base local · '+s.estado;
-  if(!s.ativo||s.revisao===revisaoSync||$('modal').open)return;
+  if(!s.ativo||s.revisao===revisaoSync||$('modal').open||document.querySelector('.expanded:not([hidden])'))return;
   const r=await fetch('/painel/dados',{cache:'no-store',redirect:'error'});
   if(!r.ok)throw Error();
   const d=await r.json();
-  if($('modal').open)return;
+  if($('modal').open||document.querySelector('.expanded:not([hidden])'))return;
   data=d.vagas;render();
   if(!$('analytics').hidden){
    const a=await fetch('/painel/analises',{cache:'no-store',redirect:'error'});

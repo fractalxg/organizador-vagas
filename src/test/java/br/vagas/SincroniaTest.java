@@ -154,4 +154,24 @@ class SincroniaTest {
         drive.receber();drive.receber();
         assertEquals(1,db.sql("select count(*) from anexo where vaga=?").param(id).query(Integer.class).single());
     }
+    @Autowired VagasWeb vagas;
+    @Autowired Analises analises;
+
+    @Test @org.springframework.transaction.annotation.Transactional
+    void revisaoPreservaLinhaERecalcula() throws Exception {
+        var sessao=new org.springframework.security.authentication.TestingAuthenticationToken("local","teste");
+        var convite=List.of("V001","05/10/2026, 09:10:00","E04","Entrevista","RH","https://example.org","","Não se aplica","ev1","ATIVO","","");
+        var r=linha("Empresa");r.set(15,"C05");r.set(7,"SIM");r.set(5,"SIM");
+        when(sheets.alvo()).thenReturn("teste");
+        when(sheets.ler(null,"teste")).thenReturn(new Importacoes.Lote(List.of(r),List.of(convite)));
+        sync.automatico();
+        var id=db.sql("select id from candidatura").query(UUID.class).single();
+        vagas.revisar(sessao,id,new VagasWeb.AlterarEvento(0L,"ev1",false,"Entrevista técnica","https://example.org","",""));
+        assertTrue(vagas.historico(sessao,id).getFirst().auditoria().contains("Entrevista"));
+        vagas.revisar(sessao,id,new VagasWeb.AlterarEvento(1L,"ev1",true,null,null,null,null));
+        assertEquals(0,analises.analisar(sessao).entrevistas());
+        sync.automatico();
+        verify(sheets).enviar(isNull(),eq("teste"),argThat(l->l.toString().contains("'Histórico'!J2")
+            &&l.toString().contains("EXCLUÍDO")&&l.toString().contains("'Histórico'!K2")&&!l.toString().contains("'Histórico'!A3")));
+    }
 }

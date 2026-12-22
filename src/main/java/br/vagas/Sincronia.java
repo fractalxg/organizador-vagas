@@ -92,10 +92,23 @@ class Sincronia {
             r.set(0,(String)v.get("empresa"));r.set(1,(String)v.get("cargo"));
             r.set(3,Boolean.TRUE.equals(v.get("inscrito"))?"SIM":"NÃO");
             r.set(14,(String)v.get("disponibilidade"));r.set(15,(String)v.get("status"));
+            if(v.get("resumo_revisado")!=null){
+                var resumo=ler((String)v.get("resumo_revisado"));
+                for(int j:new int[]{5,6,7,8,9,10,16,17,18})r.set(j,Set.of(6,8,10,16).contains(j)&&resumo.get(j).contains("T")?data(resumo.get(j)):resumo.get(j));
+            }
             var novos=new ArrayList<List<String>>();
             for(var e:lista){
                 if(e.get(1).contains("T")){
+                    var instante=Instant.parse(e.get(1));
                     e.set(1,data(e.get(1)));
+                    if("EXCLUÍDO".equals(e.get(9))){novos.add(e);continue;}
+                    if(v.get("resumo_revisado")!=null){
+                        var revisado=ler((String)v.get("resumo_revisado")).get(16);
+                        if(revisado.contains("T")&&!instante.isAfter(Instant.parse(revisado))){
+                            if(e.get(2).equals("E08")&&e.get(3).equals("Candidatura realizada")&&r.get(4).isBlank())r.set(4,e.get(1));
+                            novos.add(e);continue;
+                        }
+                    }
                     if(base==null||base.eventos().stream().noneMatch(a->a.get(8).equals(e.get(8)))){
                         r.set(16,e.get(1));r.set(17,"Trilha");r.set(18,e.get(5));
                         if(e.get(2).equals("E08")&&e.get(3).equals("Candidatura realizada")&&r.get(3).equals("SIM")){
@@ -181,7 +194,7 @@ class Sincronia {
             """).params(id,r.get(13),r.get(0),r.get(1),r.get(3).equals("SIM"),r.get(14),r.get(15),raw).update();
         else db.sql("""
             update candidatura set empresa=?,cargo=?,inscrito=?,disponibilidade=?,status=?,dados_origem=?,
-            detalhes=null,versao=versao+1 where id=? and titular='local'
+            resumo_revisado=null,detalhes=null,versao=versao+1 where id=? and titular='local'
             """).params(r.get(0),r.get(1),r.get(3).equals("SIM"),r.get(14),r.get(15),raw,id).update();
         int ordem=0;
         for(var e:grupo.eventos()){
@@ -253,10 +266,24 @@ class Sincronia {
                 }
                 for(var e:novo.eventos()){
                     if(m.google()!=null&&m.google().eventos().contains(e))continue;
+                    if(ids.contains(e.get(8))){
+                        var original=m.google()==null?null:m.google().eventos().stream().filter(x->x.get(8).equals(e.get(8))).findFirst().orElse(null);
+                        exigir(original!=null && !e.get(10).isBlank());
+                        int linha=p.remoto().eventos().indexOf(original)+2;
+                        for(int j=0;j<12;j++)if(!original.get(j).equals(e.get(j))){
+                            exigir(Set.of(3,5,6,9,10,11).contains(j));
+                            envios.add(Map.of("range","'Histórico'!"+(char)('A'+j)+linha,
+                                "values",List.of(List.of(e.get(j)))));
+                        }
+                        continue;
+                    }
                     exigir(ids.add(e.get(8)));
                     envios.add(Map.of("range","'Histórico'!A"+linhaE++,"values",List.of(e)));
                 }
             }
+            if(m.direcao().equals("enviar")||m.direcao().equals("conciliar"))
+                db.sql("update candidatura set resumo_revisado=null,dados_origem=? where id=? and resumo_revisado is not null")
+                    .params(json.writeValueAsString(novo.vaga()),id).update();
             db.sql("merge into sincronia(vaga,versao,origem) key(vaga) values(?,?,?)")
                 .params(id,l==null?0:l.versao()+(m.direcao().equals("receber")?1:0),json.writeValueAsString(novo)).update();
         }
