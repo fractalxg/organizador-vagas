@@ -129,3 +129,21 @@ Execute Instalar-Inicio.ps1 para criar o atalho Trilha em shell:startup. Remova 
 A lixeira pausa a sincronização individual, mantém o histórico e preserva o registro remoto. Restaurar libera a sincronização. Compromissos e metas são locais. O ZIP em .trilha/copias é um backup H2 sem criptografia, não inclui credenciais nem configurações externas. Para recuperar, encerre o servidor, guarde o banco atual separado e extraia vagas.mv.db na pasta .trilha. Pause a sincronização antes de recuperar dados antigos e revise diferenças antes de reativar.
 
 No dashboard, os indicadores do topo seguem o mês escolhido. As demais análises usam todas as vagas ativas fora da lixeira. A média em dias corridos usa o primeiro retorno datado (planilha ou eventos E02, E04, E05, E06 e E09) com datas válidas desde a inscrição até hoje. O calendário soma prazos e compromissos manuais. Os limites de espera são cumulativos. O ranking mostra a amostra por empresa. A meta inicial de 5 inscrições por semana pode ser alterada.
+
+## 0.9.1 · Revisão do legado
+
+A tela Vagas tem lista e Kanban com quatro datas. A seleção de período é inclusiva e descarta vagas sem a data selecionada somente quando há limite inicial ou final. O Dashboard ocupa a aba #dashboard. A engrenagem reúne tema, atualização, planilha, Drive, backup e lixeira.
+
+### Histórico e evidências
+
+A ficha aceita E01 a E10 e mostra origem, situação, prazos, auditoria, anexos e correções locais. E02 abre uma etapa, E03 conclui a etapa escolhida e E04 registra a entrevista sem atropelar etapas pendentes. E07 isolado encerra o anúncio. Ao escolher também C10, gera E10 com referência ao E07. C11 exige entrevista registrada. E05, E06, E10 e transições explícitas exigem prova no Trilha. A validação de evidência é mais estrita que a do Apps Script. Até dez URLs HTTP(S), cinco arquivos e 10 MB por evento. Cada arquivo pode ter até 5 MB em PNG, JPEG, GIF, WebP, PDF ou TXT.
+
+### Ativação no Windows
+
+Ative a API Google Drive no projeto do cliente usado pelo Trilha. Configure o ID da pasta privada do Apps Script em %USERPROFILE%\.trilha\\evidencias.txt, além de planilha.txt. Use Configurações → Google Sheets → Autorizar Sheets e Drive. A autorização automática anterior do Sheets sozinha não concede acesso ao Drive. A opção pede o escopo amplo drive para a pasta preexistente criada pelo script. A implementação restringe os envios à pasta privada Organizador de Vagas - Evidências do proprietário e não altera permissões de compartilhamento. Revogue o acesso na conta Google para invalidar a autorização no provedor.
+
+Novos anexos entram na fila por evento. Anexar arquivo na ficha gera E08. Para um arquivo antigo sem evento, escolha Sincronizar este arquivo com o Drive. O evento aguarda todos os links antes da sincronização da vaga. O app reserva um ID remoto por arquivo para repetir transferências interrompidas. A coluna F de Histórico recebe um link por linha. Os arquivos vinculados pelo script podem ser abertos por link e são copiados para o banco quando o formato, o tamanho e a pasta forem compatíveis. É preciso que a sincronização automática esteja ativa. A exclusão de arquivos não se propaga. A cópia no banco e os backups são locais e sem criptografia própria. A transferência de um arquivo ao Drive e a alteração de uma linha no Sheets são operações separadas. Uma falha ou um conflito pode deixar um arquivo na pasta antes da publicação do link.
+
+### Diferenças em relação ao script
+
+A lixeira preserva a vaga original e a correção de texto mantém o evento original. A remoção de eventos e a edição retroativa com recálculo integral do histórico continuam no legado. A exportação nativa para Excel segue disponível pela planilha. As automações de onEdit não são executadas por gravações da API. Compromissos e metas permanecem locais. O acesso do aplicativo Kotlin e do Muse está fora desta revisão.

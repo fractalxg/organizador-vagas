@@ -84,9 +84,9 @@ class PainelTest {
         api.perform(post(url+"/eventos").with(user).with(csrf()).contentType("application/json").content(fim))
             .andExpect(status().isBadRequest());
         api.perform(post(url+"/eventos").with(user).with(csrf()).contentType("application/json")
-            .content(fim.replace("\"\"","\"Email recebido\""))).andExpect(status().isNoContent());
+            .content(fim.replace("\"\"","\"https://example.org/email\""))).andExpect(status().isNoContent());
         api.perform(get(url+"/historico").with(user)).andExpect(jsonPath("$.length()").value(2))
-            .andExpect(jsonPath("$[1].evidencia").value("Email recebido"));
+            .andExpect(jsonPath("$[1].evidencia").value("https://example.org/email"));
     }
     @Test void fichaEAnexos() throws Exception {
         db.update("insert into conta_google values('g5','web5')");
@@ -151,5 +151,36 @@ class PainelTest {
             .andExpect(jsonPath("$.resultados").isEmpty()).andExpect(jsonPath("$.agenda").isEmpty());
         api.perform(get("/painel/analises").with(oidcLogin().idToken(t->t.subject("outro"))))
             .andExpect(jsonPath("$.inscritas").value(0)).andExpect(jsonPath("$.agenda").isEmpty()).andExpect(jsonPath("$.resultados").isEmpty());
+    }
+    @Test void regrasDoLegado() throws Exception {
+        db.update("insert into conta_google values('hist','historico')");
+        UUID id=UUID.randomUUID();
+        db.update("""
+            insert into candidatura(id,titular,id_vaga,empresa,cargo,status,inscrito,disponibilidade,dados_origem)
+            values(?,'historico','T1','Empresa','Dev','C01',true,'V01','[]')
+            """,id);
+        var user=oidcLogin().idToken(t->t.subject("hist"));
+        String url="/painel/vagas/"+id+"/eventos";
+        String[][] etapas={
+            {"E02","Teste de Java","","","204","C03"},
+            {"E03","Outra etapa","","","409","C03"},
+            {"E03","Teste de Java","","","204","C04"},
+            {"E04","Entrevista","","","204","C05"},
+            {"E03","Concluída","C11","","400","C05"},
+            {"E03","Concluída","C11","https://example.org/1","204","C11"},
+            {"E07","Encerrada","C10","https://example.org/2","204","C10"},
+            {"E04","Convite","","","409","C10"},
+            {"E10","Banco de talentos","C12","https://example.org/3","204","C12"}
+        };
+        int versao=0;
+        for(var e:etapas){
+            var pedido=new VagasWeb.Registro((long)versao,e[0],e[1],e[3],e[2],"","");
+            api.perform(post(url).with(user).with(csrf()).contentType("application/json")
+                .content(new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsBytes(pedido)))
+                .andExpect(status().is(Integer.parseInt(e[4])));
+            if("204".equals(e[4]))versao++;
+            org.junit.jupiter.api.Assertions.assertEquals(e[5],db.queryForObject("select status from candidatura where id=?",String.class,id));
+        }
+        org.junit.jupiter.api.Assertions.assertEquals(7,db.queryForObject("select count(*) from evento where titular='historico'",Integer.class));
     }
 }

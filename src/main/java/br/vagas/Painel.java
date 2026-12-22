@@ -1,6 +1,8 @@
 package br.vagas;
 
-import java.util.List;
+import java.util.*;
+import java.time.LocalDate;
+import com.fasterxml.jackson.databind.*;
 import org.springframework.context.annotation.*;
 import org.springframework.core.annotation.Order;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -16,7 +18,9 @@ import org.springframework.web.bind.annotation.*;
 class Painel {
     private final JdbcClient db;
 
-    Painel(JdbcClient db) {
+    private final ObjectMapper json;
+    Painel(JdbcClient db,ObjectMapper json) {
+        this.json=json;
         this.db = db;
     }
 
@@ -34,17 +38,45 @@ class Painel {
             .build();
     }
 
-    record Item(java.util.UUID id, long versao, String empresa, String cargo, String status, String disponibilidade, Boolean inscrito, boolean local) {}
+    record Item(java.util.UUID id, long versao, String empresa, String cargo, String status, String disponibilidade, Boolean inscrito, boolean local,
+                LocalDate cadastro, LocalDate inscricao, LocalDate atualizacao, LocalDate prazo,boolean entrevista) {}
     record Dados(String email, boolean vinculada, List<Item> vagas, String csrf) {}
 
     @GetMapping("/painel/dados")
-    Dados dados(Authentication conta, CsrfToken csrf) {
+    Dados dados(Authentication conta, CsrfToken csrf) throws Exception {
         var titular = db.sql("select titular from conta_google where google_sub=?")
             .param(conta.getName()).query(String.class).optional();
-        var vagas = titular.map(id -> db.sql("""
-            select id,versao,empresa,cargo,status,disponibilidade,inscrito,(dados_origem is null and id_vaga is not null) as local from candidatura
-            where titular=? and not arquivada order by empresa,cargo,id
-            """).param(id).query(Item.class).list()).orElseGet(List::of);
+        var vagas=new ArrayList<Item>();
+        if(titular.isPresent()){
+            var inscricoes=new HashMap<String,LocalDate>();
+            var recentes=new HashMap<String,LocalDate>();
+            for(String raw:db.sql("select dados_origem from evento where titular=? order by ordem")
+                    .param(titular.get()).query(String.class).list()){
+                var e=json.readTree(raw);
+                if("EXCLUÍDO".equals(e.path(9).asText()))continue;
+                String k=e.path(0).asText();
+                var dia=Analises.data(e.path(1).asText());
+                if(dia==null)continue;
+                recentes.merge(k,dia,(x,y)->x.isAfter(y)?x:y);
+                if("E08".equals(e.path(2).asText())&&"Candidatura realizada".equals(e.path(3).asText()))
+                    inscricoes.putIfAbsent(k,dia);
+            }
+            for(var v:db.sql("select * from candidatura where titular=? and not arquivada order by empresa,cargo,id")
+                    .param(titular.get()).query().listOfRows()){
+                String k=(String)v.get("id_vaga");
+                var r=json.readTree(Objects.toString(v.get("dados_origem"),"[]"));
+                var d=json.readTree(Objects.toString(v.get("detalhes"),"{}"));
+                var cadastro=Analises.data(r.path(2).asText(Objects.toString(v.get("criada_local"),"")));
+                var inscricao=Analises.data(r.path(4).asText(""));
+                var atual=Analises.data(r.path(16).asText(""));
+                if(recentes.containsKey(k)&&(atual==null||recentes.get(k).isAfter(atual)))atual=recentes.get(k);
+                vagas.add(new Item((UUID)v.get("id"),((Number)v.get("versao")).longValue(),
+                    (String)v.get("empresa"),(String)v.get("cargo"),(String)v.get("status"),(String)v.get("disponibilidade"),
+                    (Boolean)v.get("inscrito"),v.get("dados_origem")==null&&k!=null,cadastro,
+                    inscricao==null?inscricoes.get(k):inscricao,atual,
+                    Analises.data(d.path("prazo").asText(r.path(19).asText(""))),"SIM".equals(r.path(7).asText())));
+            }
+        }
         return new Dados(!"local".equals(conta.getName()) && conta.getPrincipal() instanceof OidcUser oidc ? oidc.getEmail() : "Base local", titular.isPresent(), vagas, csrf.getToken());
     }
 }

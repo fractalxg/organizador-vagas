@@ -18,7 +18,7 @@ class Entrada {
             main{width:min(82%,380px)}h1{font-size:48px;letter-spacing:-2px;margin:12px 0}
             small{color:#76e6bd;letter-spacing:3px}p{color:#cedbe6;line-height:1.6}
             a{display:block;background:white;color:#142639;font-weight:650;padding:16px;border-radius:14px;text-align:center;text-decoration:none;margin:30px 0}</style>
-            <main><small>TRILHA / 0.9</small><h1>Suas vagas</h1>
+            <main><small>TRILHA / 0.9.1</small><h1>Suas vagas</h1>
             <p>Entre com a conta Google vinculada a este computador para acompanhar suas candidaturas.</p>
             <a href="/oauth2/authorization/google">Entrar com Google</a>
             """+(erro==null?"":"<p role=alert>Acesso recusado. Confira a conta autorizada e a conexão.</p>")+"</main></html>";

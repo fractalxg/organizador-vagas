@@ -102,7 +102,7 @@ class Sincronia {
                             if(r.get(4).isBlank())r.set(4,e.get(1));
                             r.set(20,"Aguardar retorno");
                         }
-                        if(Set.of("E04","E05","E06").contains(e.get(2))){
+                        if(Set.of("E01","E02","E04","E05","E06","E09").contains(e.get(2))){
                             marcar(r,5,e);if(e.get(2).equals("E04"))marcar(r,7,e);
                             if(e.get(2).equals("E05"))marcar(r,9,e);
                         }
@@ -149,6 +149,8 @@ class Sincronia {
         var ids=new TreeSet<>(local.keySet());ids.addAll(grupos.keySet());
         var itens=new ArrayList<Mudanca>();
         var ocultas=new HashSet<>(db.sql("select id_vaga from candidatura where titular='local' and arquivada")
+            .query(String.class).list());
+        ocultas.addAll(db.sql("select c.id_vaga from candidatura c join anexo a on a.vaga=c.id where c.titular='local' and a.evento is not null and a.drive is null")
             .query(String.class).list());
         for(String id:ids){
             if(ocultas.contains(id))continue;

@@ -52,7 +52,7 @@ summary{padding:8px 0}dialog details+details{border-top:1px solid var(--line)}
 @media(max-width:720px){#analytics{grid-template-columns:1fr}}
 
 #performance{grid-column:1/-1;background:linear-gradient(120deg,#192245,#342d70);color:white}
-#performance select{width:auto;max-width:100%}
+#performance select{color:var(--ink);width:auto;max-width:100%}
 #performance small{color:#dad9fa}
 #indicators{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:10px;margin:20px 0}
 #indicators button{background:#ffffff0d;color:white;text-align:left;border-color:#ffffff33;padding:14px;font-size:14px}
@@ -82,12 +82,46 @@ nav button{background:#233e50}
 #steps progress::-webkit-progress-value{background:linear-gradient(90deg,#138579,#62d5b4)}
 #analytics h2{margin-bottom:8px}
 #settings{margin-top:10px}
+button svg{vertical-align:-4px;width:18px;height:18px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none;margin-right:7px}
+nav{gap:8px}nav [aria-current=page]{background:#c5f7e7;color:#102639}
+#settings{margin:0;padding:10px}#settings svg{margin:0;width:22px;height:22px}
+#tools{margin:16px 0}#tools button{flex:1 1 auto}
+#dist{padding:14px 18px}#bars{height:8px;margin:10px 0}#legend{gap:7px 14px}
+.datesFilter{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin-top:16px}
+.datesFilter label{font-size:13px;color:var(--soft);flex:1 1 145px;min-width:0}
+.datesFilter select,.datesFilter input{display:block;width:100%;min-width:0;margin-top:5px;font-size:14px;color:var(--ink)}
+#results{font-size:14px}#rows{display:grid;gap:10px}
+.item,#board .item{min-width:0;display:grid;grid-template-columns:minmax(125px,1.35fr) minmax(116px,1fr) minmax(240px,2fr) auto;align-items:center;gap:14px;border:1px solid color-mix(in srgb,var(--stage) 26%,var(--line));border-left:5px solid var(--stage);border-radius:14px;background:color-mix(in srgb,var(--stage) 10%,var(--paper));padding:16px;margin:0;box-shadow:none}
+.item small{margin:0;display:block}.item b{font-size:16px}.item button{text-align:left}
+.item .tag{display:inline-block;background:var(--paper);color:var(--ink);font-weight:600;margin-bottom:4px}
+.cardDates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;font-size:14px;font-variant-numeric:tabular-nums}
+#board{grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));align-items:start}
+#board .item{grid-template-columns:1fr;margin-top:10px;gap:9px;padding:12px}
+#performance{padding:24px}#indicators{margin:12px 0}
+#analytics{grid-template-columns:repeat(12,minmax(0,1fr))}
+#analytics article{grid-column:span 6}#analytics #performance{grid-column:1/-1}
+#analytics article:nth-child(6){grid-row:2;grid-column:1/7}
+#analytics article:nth-child(2){grid-row:2;grid-column:7/13}
+#analytics article:nth-child(5){grid-row:4;grid-column:1/7}
+#analytics article:nth-child(7){grid-row:4;grid-column:7/13}
+#analytics article h2{letter-spacing:-.5px;font-size:19px}
+#analytics progress{max-width:100%;min-width:0}
+#detail article p{overflow-wrap:anywhere}#detail .download{overflow-wrap:anywhere}
+@media(max-width:960px){.item{grid-template-columns:1fr 1fr}.item button{justify-self:start}.item .cardDates{grid-column:1/-1;grid-template-columns:repeat(4,1fr)}#board .cardDates{grid-template-columns:1fr 1fr}}
+@media(max-width:740px){#analytics{display:flex;flex-direction:column}#analytics article:nth-child(6){order:-1}#analytics #performance{order:-2}#indicators{grid-template-columns:1fr 1fr}#indicators button:first-child{grid-column:1/-1}
+nav .brand{flex:1 0 50%}#jobsTab,#showAnalytics{order:5;flex:1}#jobs .row h2{flex-basis:100%}#search{max-width:100%;width:100%}
+.item .cardDates{grid-template-columns:1fr 1fr}.item{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:13px}.item button{grid-column:1/-1}
+.datesFilter{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.datesFilter button{grid-column:1/-1}
+#cards button{font-size:13px}#cards strong{font-size:27px}
+#jobs{padding:12px}#heading{font-size:26px}main{padding-top:22px}}
 </style>
 <header><nav><div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="#b7f8d5" d="M1 26V16H8V26ZM12 26V9H19V26ZM23 26V2H30V26Z"/></svg>Trilha</div>
-<button id="theme">Tema escuro</button><a id="login" href="/oauth2/authorization/google" hidden>Entrar com Google</a>
+<button id="jobsTab" aria-current="page">Vagas</button>
+<button id="showAnalytics" aria-controls="analytics" hidden>Dashboard</button>
+<button id="settings" title="Configurações" aria-label="Configurações" hidden></button><a id="login" href="/oauth2/authorization/google" hidden>Entrar com Google</a>
 <form method="post" action="/logout" hidden><input type="hidden" name="_csrf"><button>Sair</button></form></nav></header>
 <main>
-<div class="row"><h1 style="margin-right:auto">Minhas candidaturas</h1><button class="primary" id="newJob" hidden>＋ Nova vaga</button></div>
+<div class="row"><h1 id="heading" style="margin-right:auto">Minhas candidaturas</h1><button class="primary" id="newJob" hidden>＋ Nova vaga</button></div>
 <dialog id="modal" aria-labelledby="title"><div class="row"><h2 id="title"></h2><button id="closeModal">Fechar</button></div>
 <div id="detail"></div>
 <form id="create" hidden><label>Empresa<input required maxlength="500" id="company"></label>
@@ -95,8 +129,7 @@ nav button{background:#233e50}
 <button class="primary">Salvar vaga</button></form>
 <p role="alert" id="feedback"></p></dialog><div id="info" role="status">Carregando…</div>
 <div id="cards"></div>
-<button hidden id="sync">Google Sheets</button> <button id="showAnalytics" aria-controls="analytics" aria-expanded="false" style="margin-top:16px" hidden>Dashboard analítico</button> <button id="refresh" hidden>Atualizar</button>
-<button hidden id="settings">Configurações e lixeira</button><p id="analyticsError" role="status"></p>
+<div hidden id="parking"><div id="tools" class="row"><button hidden id="sync">Google Sheets</button><button hidden id="refresh">Atualizar</button><button id="theme">Tema escuro</button></div></div><p id="analyticsError" role="status"></p>
 <div id="analytics" hidden>
 <article id="performance">
 <div class="row"><h2>Desempenho das candidaturas</h2><select id="period" aria-label="Mês de inscrição"></select></div>
@@ -113,9 +146,14 @@ nav button{background:#233e50}
 <article><h2>Inscrições por mês</h2><div id="months"></div><small id="missing"></small></article>
 <article><h2>Tecnologias nas vagas</h2><div id="tech"></div><small id="coverage"></small></article>
 </div>
-<section><div class="row"><h2>Distribuição por etapa</h2><button id="clear">Limpar filtros</button></div>
+<section id="dist"><div class="row"><h2>Distribuição por etapa</h2><button id="clear">Ver todas</button></div>
 <div id="bars"></div><div id="legend"></div></section>
-<section><div class="row"><h2>Oportunidades</h2><input id="search" type="search" placeholder="Buscar empresa ou cargo" aria-label="Buscar empresa ou cargo"><button id="list">Lista</button><button id="kanban">Kanban</button></div>
+<section id="jobs"><div class="row"><h2>Oportunidades</h2><input id="search" type="search" placeholder="Buscar empresa ou cargo" aria-label="Buscar empresa ou cargo"><button id="list">Lista</button><button id="kanban">Kanban</button></div>
+<div class="datesFilter">
+<label>Filtrar por<select id="dateKind"><option value="cadastro">Cadastro</option><option value="inscricao">Candidatura</option><option value="atualizacao">Atualização</option><option value="prazo">Prazo</option></select></label>
+<label>De<input type="date" id="from"></label><label>Até<input type="date" id="until"></label>
+<label>Ordenar<select id="sort"><option value="desc">Mais recentes</option><option value="asc">Mais antigas</option><option value="name">Empresa A–Z</option></select></label>
+<button id="resetDates">Limpar filtros</button></div>
 <p id="results" aria-live="polite"></p><div id="rows"></div><div id="board" hidden></div></section>
 </main>
 <script>
@@ -143,6 +181,23 @@ function pick(parent,label,key,count){
  return b;
 }
 const groups={'Todas':()=>true,'Processos ativos':v=>[1,2].includes(stage(v)),'Em entrevista':v=>stage(v)===2,'Propostas ou aprovações':v=>stage(v)===3};
+const paths={
+ settings:'M10 3h4l1 3 3-1 2 3-2 3v2l2 3-2 3-3-1-1 3h-4l-1-3-3 1-2-3 2-3v-2L4 8l2-3 3 1z M15 12a3 3 0 1 0-6 0 3 3 0 1 0 6 0',
+ jobsTab:'M3 7h18v13H3z M8 7V4h8v3 M3 12h18 M12 11v3',
+ showAnalytics:'M3 3v18h18 M8 16v-4 M13 16V6 M18 16V9',
+ list:'M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11',
+ kanban:'M3 4h5v15H3z M10 4h5v9h-5z M17 4h4v12h-4z',
+ sync:'M4 3h16v18H4z M4 9h16M4 15h16M10 9v12',
+ refresh:'M20 11a8 8 0 1 0-2 7 M20 4v7h-7',
+ open:'M4 5h16v15H4z M8 10h8M8 15h5',theme:'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12'
+};
+function icon(b,k){
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+ const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',paths[k]);svg.append(path);b.prepend(svg);
+}
+for(const key of Object.keys(paths))if(key!=='open')icon($(key),key);
+
 function render(){
  for(const id of ['cards','bars','legend','rows','board'])$(id).replaceChildren();
  for(const [label,test] of Object.entries(groups))pick($('cards'),label,label,data.filter(test).length);
@@ -154,16 +209,29 @@ function render(){
   const dot=document.createElement('i');dot.style.background=colors[i];btn.prepend(dot);
  });
  const text=$('search').value.toLowerCase().trim();
+ const tipo=$('dateKind').value,de=$('from').value,ate=$('until').value;
  const visible=data.filter(v=>(!filter||(groups[filter]?groups[filter](v):stages[stage(v)]===filter))&&
-  (v.empresa+' '+v.cargo).toLowerCase().includes(text));
- $('results').textContent=(filter||'Todas')+' · '+visible.length+' de '+data.length+(visible.length?'':' · Nenhuma oportunidade encontrada');
+  (v.empresa+' '+v.cargo).toLowerCase().includes(text)&&(!(de||ate)||(v[tipo]&&(!de||v[tipo]>=de)&&(!ate||v[tipo]<=ate))));
+ visible.sort((a,b)=>{
+  if($('sort').value==='name')return a.empresa.localeCompare(b.empresa,'pt-BR');
+  if(!a[tipo]||!b[tipo])return Number(!!b[tipo])-Number(!!a[tipo]);
+  return a[tipo].localeCompare(b[tipo])*($('sort').value==='desc'?-1:1)
+ });
+ $('results').textContent=de&&ate&&de>ate?'A data inicial deve ser anterior ou igual à final.':(filter||'Todas')+' · '+visible.length+' de '+data.length+(visible.length?'':' · Nenhuma oportunidade encontrada');
  $('rows').hidden=kanban;$('board').hidden=!kanban;
  $('list').className=kanban?'':'active';$('kanban').className=kanban?'active':'';
  function item(parent,v){
-  const row=add(parent,kanban?'article':'div','',kanban?'':'item');
-  const cell=add(row,'div','');add(cell,'b',v.empresa);add(cell,'br','');add(cell,'button','Detalhes e histórico').onclick=()=>details(v);add(row,'p',v.cargo);
-  add(row,'span',names[Number(v.status.slice(1))]||v.status,'tag');
-  add(row,'small',({V01:'Anúncio aberto',V02:'Anúncio encerrado'})[v.disponibilidade]||'Não verificado');
+  const row=add(parent,'article','','item');row.style.setProperty('--stage',colors[stage(v)]);
+  const cell=add(row,'div','','companyTitle');add(cell,'small',v.empresa);add(cell,'b',v.cargo);
+  const state=add(row,'div','','state');
+  add(state,'span',names[Number(v.status.slice(1))]||v.status,'tag');
+  add(state,'small',({V01:'Anúncio aberto',V02:'Anúncio encerrado'})[v.disponibilidade]||'Não verificado');
+  const dates=add(row,'div','','cardDates');
+  for(const [k,label] of [['cadastro','Cadastro'],['inscricao','Candidatura'],['atualizacao','Atualização'],['prazo','Prazo']]){
+   const field=add(dates,'div','');add(field,'small',label);
+   add(field,'time',v[k]?v[k].split('-').reverse().join('/'):'—');
+  }
+  const open=add(row,'button','Detalhes e histórico');icon(open,'open');open.onclick=()=>details(v);
  }
  if(!kanban)visible.forEach(v=>item($('rows'),v));
  else stages.forEach((s,i)=>{
@@ -172,11 +240,13 @@ function render(){
    add(col,'b',s+' · '+vs.length);vs.forEach(v=>item(col,v));
  });
 }
-$('clear').onclick=()=>{filter='';$('search').value='';render()};
+for(const id of ['from','until','dateKind','sort'])$(id).onchange=render;
+$('resetDates').onclick=()=>$('clear').click();
+$('clear').onclick=()=>{$('from').value=$('until').value='';$('sort').value='desc';$('dateKind').value='cadastro';filter='';$('search').value='';render()};
 $('search').oninput=render;
 $('kanban').onclick=()=>{kanban=true;render()};
 $('list').onclick=()=>{kanban=false;render()};
-$('theme').onclick=()=>{$('theme').textContent=document.body.classList.toggle('dark')?'Tema claro':'Tema escuro'};
+$('theme').onclick=()=>{$('theme').textContent=document.body.classList.toggle('dark')?'Tema claro':'Tema escuro';icon($('theme'),'theme')};
 async function start(){
  const offline=location.protocol==='file:';
  try{
@@ -187,6 +257,7 @@ async function start(){
   }else{
    if(!response.ok)throw Error();
    const d=await response.json();data=d.vagas;$('showAnalytics').hidden=!d.vinculada;csrf=d.csrf;$('newJob').hidden=!d.vinculada;
+   $('settings').hidden=false;
    $('sync').hidden=d.email!=='Base local';
    $('refresh').hidden=!d.vinculada;
    if(!$('sync').hidden){
@@ -201,9 +272,11 @@ async function start(){
   }
  }catch{$('info').textContent='Falha ao carregar a sessão. Recarregue a página.'}
  render();
+ if(location.hash==='#dashboard'&&!$('showAnalytics').hidden)$('showAnalytics').click();
 }
 let simulated=false,csrf;
 function modal(title,create){
+ $('parking').append($('tools'));
  $('title').textContent=title;$('create').hidden=!create;
  $('detail').replaceChildren();$('feedback').textContent='';$('modal').showModal();
 }
@@ -233,45 +306,74 @@ $('create').onsubmit=async e=>{
  }catch(err){$('feedback').textContent=err.message}
 };
 let request=0;
-function eventForm(box,v){
+const tipos={E01:'Confirmação automática',E02:'Etapa desbloqueada',E03:'Etapa concluída',E04:'Entrevista',E05:'Aprovação ou proposta',E06:'Reprovação',E07:'Anúncio encerrado',E08:'Atualização manual',E09:'Solicitação de informação',E10:'Mudança de status'};
+function eventForm(box,v,events){
  const panel=add(box,'details','');
  add(panel,'summary','Registrar evento');
  const form=add(panel,'form','');
- const type=add(add(form,'label','Tipo de evento'),'select','');
- const choices={E08:'Nota de acompanhamento'};
- if(v.disponibilidade!=='V02')choices.E07='Anúncio encerrado';
- if(v.inscrito!==false && ['C01','C02','C03','C04','C05','C09','C11'].includes(v.status)){
-  if(!['C03','C11'].includes(v.status))choices.E04='Convite para entrevista';
-  choices.E05='Aprovação ou proposta';choices.E06='Reprovação';
+ function campo(nome,tag='input',tipo){
+  const el=add(add(form,'label',nome),tag,'');if(tipo)el.type=tipo;return el;
  }
- for(const [value,title] of Object.entries(choices))add(type,'option',title).value=value;
- const desc=add(add(form,'label','Descrição'),'textarea','');
- desc.maxLength=2000;desc.required=true;
- const label=add(form,'label','');
- const help=add(label,'span','');
- const proof=add(label,'input','');proof.maxLength=4000;
+ const type=campo('Tipo de evento','select');
+ const pendentes=new Map();
+ for(const e of events){
+  if(e.situacao==='EXCLUÍDO')continue;
+  const nome=e.descricao.trim().toLowerCase().replace(/\s+/g,' ');
+  if(e.codigo==='E02'&&e.conclusao!=='Confirmada')pendentes.set(nome,e.descricao);
+  if(e.codigo==='E03'&&e.conclusao==='Confirmada')pendentes.delete(nome);
+ }
+ for(const [k,t] of Object.entries(tipos)){
+  if(v.inscrito===false&&!['E07','E08'].includes(k))continue;
+  if(['C06','C07','C08','C10','C12'].includes(v.status)&&['E02','E03','E04'].includes(k))continue;
+  type.add(new Option(k+' · '+t,k));
+ }
+ type.value='E08';
+ const alvo=campo('Alterar situação','select');
+ const etapa=campo('Etapa pendente','select');
+ for(const t of pendentes.values())etapa.add(new Option(t,t));
+ const desc=campo('Descrição','textarea');desc.maxLength=2000;
+ const prazo=campo('Prazo ou data da entrevista','input','date');
+ const acao=campo('Próxima ação');acao.maxLength=500;
+ const proof=campo('Links de evidência · um por linha','textarea');proof.maxLength=40000;
+ const files=campo('Anexos · até 5 arquivos, 5 MB cada e 10 MB no total','input','file');
+ files.accept='.png,.jpg,.jpeg,.gif,.webp,.txt,.pdf';files.multiple=true;files.parentElement.hidden=simulated;
  const message=add(form,'p','');
+ function regras(){
+  const k=type.value,fechado=alvo.value==='C10',usar=k==='E03'&&!alvo.value&&pendentes.size>0;
+  etapa.parentElement.hidden=!usar;desc.parentElement.hidden=usar;desc.required=!usar;
+  prazo.disabled=acao.disabled=fechado;
+  if(fechado)prazo.value=acao.value='';
+  proof.required=!!(alvo.value||['E05','E06','E10'].includes(k))&&!files.files.length;
+  message.textContent=(k==='E07'&&!fechado?'Apenas o anúncio será encerrado. ':'')+
+   (proof.required?'Inclua pelo menos um link ou arquivo. ':'')+'Até 10 links HTTP ou HTTPS. Arquivos aguardam a autorização do Drive para sincronizar.';
+ }
  type.onchange=()=>{
-  proof.required=['E05','E06'].includes(type.value);
-  help.textContent=proof.required?'Evidência obrigatória (texto ou link)':'Evidência opcional';
-  message.textContent=({E07:'Encerra apenas o anúncio. A candidatura mantém a etapa atual.',E08:'A nota mantém a etapa atual.',E04:'A candidatura passará para Entrevista.',E05:'A candidatura passará para Aprovação ou proposta.',E06:'A candidatura será marcada como reprovada.'})[type.value];
+  alvo.replaceChildren(new Option(type.value==='E03'?'Concluir etapa':'Manter situação',''));
+  if(v.inscrito!==false&&['E07','E10'].includes(type.value)&&!['C06','C07','C08','C12'].includes(v.status))alvo.add(new Option('Encerrada pela empresa','C10'));
+  if(type.value==='E10')alvo.add(new Option('Reaproveitamento','C12'));
+  if(type.value==='E03'&&(v.entrevista||v.status==='C05'||events.some(e=>e.codigo==='E04'&&e.situacao!=='EXCLUÍDO')))alvo.add(new Option('Após entrevista','C11'));
+  alvo.parentElement.hidden=alvo.options.length<2;regras();
  };
- type.onchange();
+ alvo.onchange=files.onchange=regras;type.onchange();
  const submit=add(form,'button','Salvar evento','primary');
  const error=add(form,'p','');error.setAttribute('role','alert');
  form.onsubmit=async e=>{
   e.preventDefault();
-  const codigo=type.value,descricao=desc.value.trim(),evidencia=proof.value.trim();
+  const codigo=type.value,descricao=etapa.parentElement.hidden?desc.value.trim():etapa.value,evidencia=proof.value.trim();
+  const anexos=[...files.files],links=evidencia.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
   if(!descricao||(proof.required&&!evidencia)){error.textContent='Preencha os campos obrigatórios.';return}
+  if(links.length>10||links.some(x=>!/^https?:\/\/[^\s]+$/i.test(x)||x.length>4000)){error.textContent='Use até dez links válidos, um por linha.';return}
+  if(anexos.length>5||anexos.some(f=>!f.size||f.size>5242880)||anexos.reduce((n,f)=>n+f.size,0)>10485760){error.textContent='Confira os tamanhos e a quantidade de arquivos.';return}
+  const pedido={codigo,descricao,evidencia,versao:v.versao,prazo:prazo.value,acao:acao.value,destino:alvo.value};
   submit.disabled=true;
   try{
-   if(simulated){
-    v.events??=[];
-    if(v.events.some(x=>x.codigo===codigo&&x.descricao===descricao&&x.evidencia===evidencia))throw Error('Este evento já existe.');
-    v.events.push({codigo,descricao,evidencia,data:new Date().toLocaleString('pt-BR')});
-    if(codigo==='E07')v.disponibilidade='V02';
-    v.status=({E04:'C05',E05:'C06',E06:'C07'})[codigo]||v.status;
-   }else await save('/'+v.id+'/eventos',{codigo,descricao,evidencia,versao:v.versao});
+   if(simulated){v.events??=[];v.events.push({...pedido,data:new Date().toLocaleString('pt-BR')})}
+   else if(anexos.length){
+    const body=new FormData();body.append('pedido',new Blob([JSON.stringify(pedido)],{type:'application/json'}));
+    for(const f of anexos)body.append('arquivos',f);
+    const r=await fetch('/painel/vagas/'+v.id+'/eventos',{method:'POST',body,redirect:'error',headers:{'X-CSRF-TOKEN':csrf}});
+    if(!r.ok)throw Error('Confira a etapa, os arquivos e a versão da vaga.');
+   }else await save('/'+v.id+'/eventos',pedido);
    finish();
   }catch(err){error.textContent=err.message;submit.disabled=false}
  };
@@ -317,17 +419,20 @@ function ficha(box,v,f){
  field('descricao','Descrição completa',c.descricao,'textarea',20000);
  field('observacoes','Observações',c.observacoes,'textarea',10000);
  if(simulated)return;
- for(const a of f.arquivos){
+ for(const a of f.arquivos.filter(x=>!x.evento)){
   const link=add(box,'a','Baixar · '+a.nome,'download');
   link.href='/painel/vagas/'+v.id+'/anexos/'+a.id;
+  if(!$('sync').hidden)acao(box,'Sincronizar este arquivo com o Drive',async()=>{
+   await save('/'+v.id+'/anexos/'+a.id+'/sincronizar?versao='+v.versao,{});finish();
+  });
  }
  const upload=editor(box,'Anexar arquivo',async({arquivo})=>{
-  if(!arquivo.size||arquivo.size>10485760)throw Error('Selecione um arquivo de até 10 MB.');
+  if(!arquivo.size||arquivo.size>5242880)throw Error('Selecione um arquivo de até 5 MB.');
   const body=new FormData();body.append('arquivo',arquivo);body.append('versao',v.versao);
   const r=await fetch('/painel/vagas/'+v.id+'/anexos',{method:'POST',body,headers:{'X-CSRF-TOKEN':csrf},redirect:'error'});
   if(!r.ok)throw Error('Falha ao salvar. Confira o formato e atualize a página.');
  });
- const file=upload('arquivo','PDF, PNG, JPG ou TXT · até 10 MB','','file');
+ const file=upload('arquivo','PDF, PNG, JPG ou TXT · até 5 MB','','file');
  file.required=true;file.accept='.pdf,.png,.jpg,.jpeg,.txt';
 }
 function corrigir(item,ev,f,v){
@@ -346,7 +451,7 @@ async function details(v){
  const n=++request;
  modal(v.empresa,false);
  const box=$('detail');add(box,'p',v.cargo+' · '+names[Number(v.status.slice(1))]);
- if(v.local && v.status==='C00' && v.disponibilidade!=='V02'){
+ if(v.status==='C00' && v.disponibilidade!=='V02'){
   add(box,'button','Confirmar candidatura realizada','primary').onclick=async()=>{
    try{
     if(simulated){
@@ -369,15 +474,27 @@ async function details(v){
   }
   if(n!==request)return;
   ficha(box,v,f);
-  eventForm(box,v);
-  if(!$('settings').hidden)acao(box,'Mover para a lixeira',()=>mover(v,true));
+  eventForm(box,v,events);
+  if(!$('sync').hidden)acao(box,'Mover para a lixeira',()=>mover(v,true));
   if(!events.length)add(box,'p','Nenhum evento registrado.');
   for(const ev of [...events].reverse()){
    const item=add(box,'article','');
-   add(item,'small',[ev.data,ev.codigo,ev.situacao].filter(Boolean).join(' · '));
+   add(item,'b',tipos[ev.codigo]||ev.codigo);
+   const when=ev.data?.includes('T')?new Date(ev.data).toLocaleString('pt-BR'):ev.data;
+   add(item,'small',[when,ev.codigo,ev.situacao,ev.fonte].filter(Boolean).join(' · '));
    add(item,'p',ev.descricao);
    corrigir(item,ev,f,v);
-   if(ev.evidencia)add(item,'small','Evidência · '+ev.evidencia);
+   if(ev.prazo||ev.acao)add(item,'p',[ev.prazo,ev.acao].filter(Boolean).join(' · '));
+   if(ev.auditoria){const audit=add(item,'details','');add(audit,'summary','Auditoria');add(audit,'p',ev.auditoria)}
+   for(const url of (ev.evidencia||'').split(/\r?\n/).filter(Boolean)){
+    if(!/^https?:\/\/\S+$/i.test(url)){add(item,'small',url);continue}
+    const a=add(item,'a',url.startsWith('https://drive.google.com/file/d/')?'Abrir evidência no Drive':url,'download');
+    a.href=url;a.target='_blank';a.rel='noopener noreferrer';
+   }
+   for(const f1 of (f.arquivos||[]).filter(x=>x.evento===ev.id)){
+    const a=add(item,'a','Baixar · '+f1.nome+(f1.drive?'':' · Envio pendente'),'download');
+    a.href='/painel/vagas/'+v.id+'/anexos/'+f1.id;
+   }
   }
  }catch{if(n===request)$('feedback').textContent='Falha ao carregar o histórico.'}
 }
@@ -445,11 +562,13 @@ async function mover(v,excluir){
  location.reload();
 }
 async function ajustes(){
- ++request;modal('Configurações e backups',false);
+ ++request;modal('Configurações',false);
+ $('detail').append($('tools'));
+ if($('sync').hidden)return;
  const box=$('detail');
  try{
   await central();
-  add(box,'p','Trilha 0.9 · Dados armazenados neste computador');
+  add(box,'p','Trilha 0.9.1 · Dados armazenados neste computador');
   const label=add(box,'label','Meta semanal de inscrições');
   const meta=add(label,'input','');Object.assign(meta,{type:'number',min:1,max:999,value:preferencias.meta,required:true});
   acao(box,'Salvar meta',async()=>{
@@ -583,14 +702,24 @@ function analytics(a){
  }
  choices.value=mesAtual;if(choices.selectedIndex<0)choices.selectedIndex=0;choices.onchange=agenda;agenda();
 }
+function tab(dash){
+ for(const id of ['jobs','dist','cards','newJob'])$(id).hidden=dash;
+ $('heading').textContent=dash?'Dashboard analítico':'Minhas candidaturas';
+ $('analytics').hidden=!dash;
+ $('jobsTab').setAttribute('aria-current',dash?'false':'page');
+ $('showAnalytics').setAttribute('aria-current',dash?'page':'false');
+ $('analyticsError').textContent='';
+ history.replaceState(null,'',dash?'#dashboard':'#vagas');
+}
+$('jobsTab').onclick=()=>tab(false);
 $('showAnalytics').onclick=async()=>{
  const panel=$('analytics');
- panel.hidden=!panel.hidden;
+ tab(true);
  $('showAnalytics').setAttribute('aria-expanded',!panel.hidden);
  if(panel.hidden)return;
  $('analyticsError').textContent='Carregando…';
  try{
-  if(!$('settings').hidden)await central();
+  if(!$('sync').hidden)await central();
   const r=await fetch('/painel/analises',{cache:'no-store',redirect:'error'});
   if(!r.ok)throw Error();
   analytics(await r.json());$('analyticsError').textContent='';
@@ -610,7 +739,7 @@ function review(box,p){
  const destination=add(box,'a','Conferir planilha no Google','download');
  destination.href='https://docs.google.com/spreadsheets/d/'+encodeURIComponent(p.alvo)+'/edit';
  destination.target='_blank';destination.rel='noopener noreferrer';
- add(box,'p',p.itens.length?'Prévia válida por 5 minutos. Evite editar a planilha durante a confirmação. Anexos e correções de texto ficam no PC.':'Não há diferenças.');
+ add(box,'p',p.itens.length?'Prévia válida por 5 minutos. Evite editar a planilha durante a confirmação. Anexos pendentes aguardam o Drive. Correções de texto ficam no PC.':'Não há diferenças.');
  const submit=add(box,'button','Aplicar seleção','primary');submit.disabled=true;submit.hidden=!p.itens.length;
  for(const m of p.itens){
   const card=add(box,'article','');
@@ -658,6 +787,11 @@ $('sync').onclick=async()=>{
    return;
   }
   const status=await sheets('status');
+  add(box,'p',status.drive?'Drive autorizado · anexos do histórico':'Anexos aguardam autorização do Drive. O envio usa a pasta privada do organizador.');
+  acao(box,'Autorizar Sheets e Drive',async()=>{
+   if(!confirm('Ativar sincronização automática, incluindo anexos e alterações pendentes? O Google solicita acesso amplo ao Drive para gravar na pasta existente. O Trilha usa a pasta de evidências e os arquivos vinculados ao histórico.'))return;
+   location.assign((await sheets('conectar?auto=true&drive=true',{})).url);
+  });
   if(status.ativo){
    add(box,'p','Automática nos dois sentidos · '+status.estado+'. Conflitos e exclusões ficam bloqueados. Compare na prévia e ajuste os registros manualmente.');
    add(box,'button','Desativar sincronização automática').onclick=async()=>{
@@ -667,7 +801,7 @@ $('sync').onclick=async()=>{
   const destino=add(box,'a','Conferir planilha de destino','download');
   destino.href='https://docs.google.com/spreadsheets/d/'+encodeURIComponent(state.alvo)+'/edit';
   destino.target='_blank';destino.rel='noopener noreferrer';
-  add(box,'button',status.ativo?'Renovar autorização automática':'Ativar sincronização automática').onclick=async()=>{
+  add(box,'button',status.ativo?'Autorizar apenas Sheets':'Ativar sincronização automática').onclick=async()=>{
    if(!confirm('Sincronizar automaticamente com a planilha indicada, inclusive mudanças pendentes? O Trilha guardará a autorização protegida pelo Windows e sincronizará mesmo após sair da sessão, enquanto o programa estiver aberto.'))return;
    try{location.assign((await sheets('conectar?auto=true',{})).url)}catch(e){$('feedback').textContent=e.message}
   };
@@ -687,6 +821,7 @@ $('sync').onclick=async()=>{
 $('refresh').onclick=async()=>{
  $('refresh').disabled=true;
  try{
+  $('modal').close();
   if(!$('sync').hidden)await sheets('agendar',{});
   const r=await fetch('/painel/dados',{cache:'no-store',redirect:'error'});
   if(!r.ok)throw Error();

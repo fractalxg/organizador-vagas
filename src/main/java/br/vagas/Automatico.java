@@ -20,7 +20,9 @@ class Automatico {
     private volatile String estado="Aguardando sincronização";
     private volatile long revisao;
 
-    Automatico(Sheets sheets,Sincronia sync){
+    private final Evidencias drive;
+    Automatico(Sheets sheets,Sincronia sync,Evidencias drive){
+        this.drive=drive;
         this.sheets=sheets;
         this.sync=sync;
     }
@@ -33,7 +35,7 @@ class Automatico {
     @GetMapping("/status")
     Map<String,Object> status(){
         boolean ativo=sheets.ativo();
-        return Map.of("ativo",ativo,"estado",ativo?estado:"Sincronização manual","revisao",revisao);
+        return Map.of("ativo",ativo,"drive",sheets.driveAtivo(),"estado",ativo?estado:"Sincronização manual","revisao",revisao);
     }
 
     @org.springframework.transaction.event.TransactionalEventListener
@@ -58,9 +60,14 @@ class Automatico {
         if(!sheets.ativo())return;
         estado="Sincronizando…";
         try{
+            boolean falha=false;
+            try{drive.enviar();}catch(Exception e){falha=true;}
             int conflitos=sync.automatico();
+            try{drive.receber();}catch(Exception e){falha=true;}
             revisao++;
             estado=conflitos==0?"Sincronizado":"Conflitos para revisar · "+conflitos;
+            if(falha)estado+=" · Falha no Drive, confira a API e a autorização";
+            else if(drive.pendente())estado+=" · Anexos aguardando Drive";
         }catch(java.io.IOException e){
             estado="Falha de conexão ou arquivo · nova tentativa em 60 s";
         }catch(Exception e){

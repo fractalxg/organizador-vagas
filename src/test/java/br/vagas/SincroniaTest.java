@@ -105,4 +105,53 @@ class SincroniaTest {
             new Sincronia.Grupo(linha("PC"),List.of())),remoto));
         assertEquals("enviar",Sincronia.direcao(new Sincronia.Local(local.id(),0,null,base),null));
     }
+    @Autowired com.fasterxml.jackson.databind.ObjectMapper json;
+    @Autowired org.springframework.transaction.support.TransactionTemplate tx;
+
+    @SuppressWarnings({"rawtypes","unchecked"})
+    @Test @org.springframework.transaction.annotation.Transactional
+    void anexosNosDoisSentidos() throws Exception {
+        var http=mock(java.net.http.HttpClient.class);
+        var drive=new Evidencias(db,json,tx,sheets,http){
+            @Override String pasta(){return "pastaTeste123456";}
+        };
+        when(sheets.alvo()).thenReturn("teste");
+        when(sheets.ler(null,"teste")).thenReturn(new Importacoes.Lote(List.of(linha("A")),List.of()));
+        sync.automatico();
+        var id=db.sql("select id from candidatura").query(UUID.class).single();
+        var e=List.of("V001","2026-10-06T12:00:00Z","E08","Arquivo","Usuário","","","","evidencia","ATIVO","","");
+        db.sql("insert into evento(titular,id_evento,id_vaga,codigo,dados_origem,ordem) values('local','evidencia','V001','E08',?,1)")
+            .param(json.writeValueAsString(e)).update();
+        db.sql("insert into anexo(id,vaga,nome,conteudo,evento) values(?,?,'foto.txt',?,'evidencia')")
+            .params(UUID.randomUUID(),id,new byte[]{12}).update();
+        assertTrue(drive.pendente());
+        drive.enviar();
+        sync.automatico();
+        verify(sheets,never()).enviar(isNull(),anyString(),any());
+        when(sheets.tokenDrive()).thenReturn("teste");
+        when(sheets.driveAtivo()).thenReturn(true);
+        when(http.send(any(),any())).thenAnswer(call->{
+            java.net.http.HttpRequest req=call.getArgument(0);
+            String u=req.uri().toString();
+            java.net.http.HttpResponse r=mock(java.net.http.HttpResponse.class);
+            when(r.statusCode()).thenReturn(200);
+            if(u.contains("generateIds"))when(r.body()).thenReturn("{\"ids\":[\"arquivoTeste1234\"]}");
+            else if(u.contains("uploadType"))assertEquals("POST",req.method());
+            else if(u.contains("alt=media"))when(r.body()).thenReturn(new java.io.ByteArrayInputStream(new byte[]{12}));
+            else if(u.contains("arquivoTeste1234"))when(r.body()).thenReturn("""
+                {"name":"foto.txt","parents":["pastaTeste123456"],"mimeType":"text/plain","size":"1","trashed":false}
+                """);
+            else when(r.body()).thenReturn("""
+                {"name":"Organizador de Vagas - Evidências","trashed":false,"ownedByMe":true,"shared":false}
+                """);
+            return r;
+        });
+        drive.enviar();
+        assertFalse(drive.pendente());
+        sync.automatico();
+        verify(sheets).enviar(isNull(),eq("teste"),argThat(changes->changes.toString().contains("drive.google.com/file/d/arquivoTeste1234/view")));
+        db.sql("delete from anexo where vaga=?").param(id).update();
+        drive.receber();drive.receber();
+        assertEquals(1,db.sql("select count(*) from anexo where vaga=?").param(id).query(Integer.class).single());
+    }
 }

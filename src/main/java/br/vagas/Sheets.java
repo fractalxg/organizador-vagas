@@ -58,8 +58,9 @@ class Sheets {
     }
 
     @PostMapping("/conectar")
-    Map<String,String> conectar(HttpSession session,@RequestParam(defaultValue="false") boolean auto) throws Exception {
+    Map<String,String> conectar(HttpSession session,@RequestParam(defaultValue="false") boolean auto,@RequestParam(defaultValue="false") boolean drive) throws Exception {
         session.setAttribute("automatico",auto?alvo():"");
+        session.setAttribute("drive",drive&&auto);
         var state=UUID.randomUUID().toString();
         var verifier=UUID.randomUUID().toString()+UUID.randomUUID();
         session.setAttribute("googleState",state);
@@ -69,7 +70,7 @@ class Sheets {
         return Map.of("url","https://accounts.google.com/o/oauth2/v2/auth?"+form(Map.of(
             "client_id",cliente().path("client_id").asText(),"redirect_uri",CALLBACK,
             "response_type","code","state",state,"code_challenge",challenge,"code_challenge_method","S256",
-            "scope","https://www.googleapis.com/auth/spreadsheets","access_type",auto?"offline":"online","prompt",auto?"consent":"select_account")));
+            "scope","https://www.googleapis.com/auth/spreadsheets"+(drive&&auto?" https://www.googleapis.com/auth/drive":""),"access_type",auto?"offline":"online","prompt",auto?"consent":"select_account")));
     }
 
     @GetMapping("/retorno")
@@ -91,7 +92,10 @@ class Sheets {
             if(!destino.equals(alvo()))throw new ResponseStatusException(CONFLICT);
             String refresh=result.path("refresh_token").asText("");
             if(refresh.isBlank())throw new ResponseStatusException(UNAUTHORIZED);
-            guardar(destino,c.path("client_id").asText(),refresh);
+            boolean drive=Boolean.TRUE.equals(session.getAttribute("drive"));
+            if(drive&&!Arrays.asList(result.path("scope").asText().split(" ")).contains("https://www.googleapis.com/auth/drive"))
+                throw new ResponseStatusException(FORBIDDEN);
+            guardar(destino,c.path("client_id").asText(),refresh,drive);
         }
         session.setAttribute("tokenSheets",token);
         session.removeAttribute("previa");
@@ -173,17 +177,17 @@ class Sheets {
         }finally{proc.destroyForcibly();}
     }
 
-    private synchronized void guardar(String id,String cliente,String refresh) throws Exception {
-        var dados=json.writeValueAsBytes(Map.of("id",id,"cliente",cliente,"refresh",refresh));
+    private synchronized void guardar(String id,String cliente,String refresh,boolean drive) throws Exception {
+        var dados=json.writeValueAsBytes(Map.of("id",id,"cliente",cliente,"refresh",refresh,"drive",drive));
         var tmp=Files.createTempFile(dir,"oauth",".tmp");
         Files.writeString(tmp,proteger(Base64.getEncoder().encodeToString(dados),true));
         Files.move(tmp,arquivo,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
-        bearer=null;
+        bearer=null;driveAtivo=false;
     }
 
     synchronized void parar() throws Exception {
         Files.deleteIfExists(arquivo);
-        bearer=null;
+        bearer=null;driveAtivo=false;
     }
 
     private synchronized String acesso(String id) throws Exception {
@@ -200,7 +204,15 @@ class Sheets {
         String token=r.path("access_token").asText("");
         if(token.isBlank())throw new ResponseStatusException(UNAUTHORIZED);
         vence=System.currentTimeMillis()+1000L*(r.path("expires_in").asLong(3600)-90);
+        driveAtivo=salvo.path("drive").asBoolean(false);
         destinoAtual=id;
         return bearer=token;
+    }
+
+    private volatile boolean driveAtivo;
+    boolean driveAtivo(){return driveAtivo&&ativo();}
+    synchronized String tokenDrive() throws Exception {
+        var t=acesso(alvo());
+        return driveAtivo?t:null;
     }
 }
